@@ -1,0 +1,36 @@
+import React,{useCallback,useEffect,useState} from 'react';
+import { Link,Navigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import {useHub} from './useHub';
+import Matchmaking from './Matchmaking';
+import Admin from './Admin';
+import Voice from './Voice';
+import Rooms from './Rooms';
+import {Profile,Community} from './Community';
+import './hub.css';
+function Workspace({user}) {
+  const hub=useHub(user),[tab,setTab]=useState('Lobby'),[games,setGames]=useState([]),[health,setHealth]=useState(null);
+  const setError=hub.setError;
+  const run=useCallback(async fn=>{try{setError('');await fn();}catch(e){setError(e.message);}},[setError]);
+  useEffect(()=>{
+    if(hub.status!=='Connected')return;
+    if(tab==='Library')run(async()=>setGames(await hub.call('game:list')));
+    if(tab==='Administration'&&hub.admin)run(async()=>setHealth(await hub.call('hub:health')));
+  },[tab,hub.admin,hub.status,hub.call,run]);
+  return <main className="party-shell"><aside><Link className="party-brand" to="/">⌁ GameHub</Link><nav aria-label="Player workspace">
+    {['Lobby','Library','Friends','Messages','Notifications','Profile',...(hub.admin?['Administration']:[])].map(item=><button aria-current={tab===item?'page':undefined} key={item} onClick={()=>setTab(item)}>{item}</button>)}
+    </nav><Link to="/">Back to dashboard</Link></aside>
+    <article><header><span className={'party-status '+(hub.status==='Connected'?'online':'')}>{hub.status}</span>{hub.latency!==null&&<small>{hub.latency} ms</small>}</header>
+    {hub.error&&<p role="alert">{hub.error} <button onClick={()=>hub.setError('')} aria-label="Dismiss error">×</button></p>}
+    {hub.status!=='Connected'?<section><h1>Player workspace</h1><p role="status">{hub.status==='Connecting'?'Connecting to the lobby…':'Connection interrupted.'}</p>
+    {hub.status==='Disconnected'&&<button onClick={()=>hub.socket?.connect()}>Reconnect</button>}</section>:<>
+    <div hidden={tab!=='Lobby'}><Matchmaking hub={hub} run={run}/></div><Voice hub={hub} run={run}/>
+    {tab==='Lobby'&&<Rooms hub={hub} user={user} run={run}/>}
+    {['Friends','Messages','Notifications'].includes(tab)&&<Community hub={hub} user={user} run={run} tab={tab}/>}
+    {tab==='Profile'&&<Profile hub={hub} run={run}/>}
+    {tab==='Library'&&<><h1>Game library</h1><div className="party-grid">{games.map(g=><section key={g.id}><small>{g.category}</small><h2>{g.name}</h2><p>{g.multiplayer?'Multiplayer':'Solo'}</p>{g.available&&<Link to={g.path}>Play {g.name} →</Link>}</section>)}</div></>}
+    {tab==='Administration'&&hub.admin&&<Admin hub={hub} run={run} health={health}/>}
+    </>}</article></main>;
+}
+export default function Hub(){const {user,loading}=useAuth();if(loading)return <main role="status">Loading your account…</main>;
+  return user?<Workspace key={user.uid} user={user}/>:<Navigate to="/login" state={{from:'/hub'}} replace/>;}
