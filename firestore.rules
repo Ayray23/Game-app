@@ -6,7 +6,10 @@ service cloud.firestore {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create: if request.auth != null
         && request.auth.uid == uid
-        && request.resource.data.uid == uid;
+        && request.resource.data.uid == uid
+        && request.resource.data.keys().hasOnly(['uid','username','email','avatar','totalGames','wins','losses','draws','points','createdAt','updatedAt'])
+        && request.resource.data.totalGames == 0 && request.resource.data.wins == 0
+        && request.resource.data.losses == 0 && request.resource.data.draws == 0 && request.resource.data.points == 0;
       allow update: if request.auth != null
         && request.auth.uid == uid
         && request.resource.data.uid == resource.data.uid

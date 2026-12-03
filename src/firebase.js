@@ -1,3 +1,6 @@
+import { initializeApp } from 'firebase/app';
+import { getAuth, connectAuthEmulator } from 'firebase/auth';
+import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
@@ -12,44 +15,15 @@ if (!firebaseConfigured) {
   console.warn("Firebase is not configured. Add the VITE_FIREBASE_* variables to your local .env and Vercel project settings.");
 }
 
-export async function loadFirebaseModule(modulePath) {
-  try {
-    return await import(/* @vite-ignore */ modulePath);
-  } catch (error) {
-    console.warn(`Firebase module ${modulePath} could not be loaded.`, error);
-    return null;
-  }
+const app = firebaseConfigured ? initializeApp(firebaseConfig) : null;
+export const auth = app ? getAuth(app) : null;
+export const db = app ? getFirestore(app) : null;
+if(import.meta.env.DEV && firebaseConfig.projectId==='demo-gamehub' && import.meta.env.VITE_USE_EMULATORS==='true'){
+  connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});connectFirestoreEmulator(db,'127.0.0.1',8080);
 }
-
-let app = null;
-export let auth = null;
-export let db = null;
-
-if (firebaseConfigured) {
-  (async () => {
-    try {
-      const [firebaseAppMod, firebaseAuthMod, firebaseFirestoreMod] = await Promise.all([
-        loadFirebaseModule('firebase/app'),
-        loadFirebaseModule('firebase/auth'),
-        loadFirebaseModule('firebase/firestore'),
-      ]);
-
-      if (!firebaseAppMod || !firebaseAuthMod || !firebaseFirestoreMod) {
-        console.warn('Firebase SDK could not be initialized. Auth and Firestore will be disabled until the dependency is installed.');
-        return;
-      }
-
-      const { initializeApp } = firebaseAppMod;
-      const { getAuth } = firebaseAuthMod;
-      const { getFirestore } = firebaseFirestoreMod;
-
-      app = initializeApp(firebaseConfig);
-      auth = getAuth(app);
-      db = getFirestore(app);
-    } catch (error) {
-      console.warn('Firebase SDK could not be initialized. Auth and Firestore will be disabled until the dependency is installed.', error);
-    }
-  })();
+export function loadFirebaseModule(path) {
+  if (path === 'firebase/auth') return import('firebase/auth');
+  if (path === 'firebase/firestore') return import('firebase/firestore');
+  throw new Error('Unsupported Firebase module');
 }
-
 export default app;

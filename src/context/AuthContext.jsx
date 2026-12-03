@@ -34,6 +34,7 @@ export function AuthProvider({ children }) {
           stopProfile();
           stopProfile = () => {};
           setUser(nextUser);
+          setProfile(null);
 
           if (!nextUser) {
             setProfile(null);
@@ -79,7 +80,7 @@ export function AuthProvider({ children }) {
     const cleanup = initFirebaseAuth();
     return () => {
       active = false;
-      if (typeof cleanup === 'function') cleanup();
+      void cleanup.then(stop => stop?.());
     };
   }, []);
 

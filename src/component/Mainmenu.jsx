@@ -487,7 +487,7 @@ export default function Mainmenu() {
             </div>
           </div>
 
-          <nav className="hub-nav">
+          <nav className="hub-nav"><Link to="/hub"><span>♧</span>Party lobby</Link>
             <a className="active" href="#home">
               <span>⌂</span>Home
             </a>
@@ -593,7 +593,7 @@ export default function Mainmenu() {
             <span>GameHub</span>
             <div>
               <a href="#home">Home</a>
-              <a href="#games">Games</a>
+              <Link to="/hub">Party lobby</Link><a href="#games">Games</a>
               <button onClick={() => setModal('rooms')}>Rooms</button>
             </div>
             <small>{user ? 'Signed in' : 'Guest mode'}</small>

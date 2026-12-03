@@ -11,6 +11,7 @@ export default function AuthPage({ mode = "login" }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [visible,setVisible] = useState(false);
   const isSignup = mode === "signup";
 
   useEffect(() => {
@@ -47,6 +48,7 @@ export default function AuthPage({ mode = "login" }) {
       if (isSignup) {
         const cred = await createUserWithEmailAndPassword(auth, form.email.trim(), form.password);
         const username = form.username.trim().slice(0, 20);
+        await authMod.sendEmailVerification(cred.user);
         await updateProfile(cred.user, { displayName: username });
         await setDoc(doc(db, "players", cred.user.uid), {
           uid: cred.user.uid,
@@ -126,12 +128,18 @@ export default function AuthPage({ mode = "login" }) {
       <form onSubmit={submit} className="auth-form">
         {isSignup && <label>Username<input name="username" value={form.username} onChange={change} maxLength={20} autoComplete="username" placeholder="Your gamer name" required /></label>}
         <label>Email<input name="email" type="email" value={form.email} onChange={change} autoComplete="email" placeholder="you@example.com" required /></label>
-        <label>Password<input name="password" type="password" value={form.password} onChange={change} autoComplete={isSignup ? "new-password" : "current-password"} placeholder="••••••••" required /></label>
-        {isSignup && <label>Confirm password<input name="confirm" type="password" value={form.confirm} onChange={change} autoComplete="new-password" placeholder="••••••••" required /></label>}
+        <label>Password<input name="password" type={visible ? "text" : "password"} value={form.password} onChange={change} autoComplete={isSignup ? "new-password" : "current-password"} placeholder="••••••••" required /></label>
+        {isSignup && <label>Confirm password<input name="confirm" type={visible ? "text" : "password"} value={form.confirm} onChange={change} autoComplete="new-password" placeholder="••••••••" required /></label>}
+        <button type="button" className="auth-link-btn" aria-pressed={visible} onClick={()=>setVisible(!visible)}>{visible ? "Hide" : "Show"} password</button>
         {error && <div className="auth-error">{error}</div>}
         {notice && <div className="auth-notice">{notice}</div>}
         <button className="auth-submit" disabled={busy}>{busy ? "Please wait…" : isSignup ? "Create account →" : "Sign in →"}</button>
       </form>
+      {import.meta.env.VITE_GOOGLE_SIGN_IN === 'true' && <button className="secondary-btn" disabled={busy} onClick={async()=>{
+        setBusy(true);
+        try {const mod=await loadFirebaseModule('firebase/auth');await mod.signInWithPopup(auth,new mod.GoogleAuthProvider());}
+        catch {setError('Google sign-in did not finish. Try again.');} finally {setBusy(false);}
+      }}>Continue with Google</button>}
       {!isSignup && <button className="auth-link-btn" onClick={reset} disabled={busy}>Forgot password?</button>}
       <div className="auth-switch">{isSignup ? "Already have an account?" : "New to GameHub?"} <Link to={isSignup ? "/login" : "/signup"}>{isSignup ? "Sign in" : "Create account"}</Link></div>
       <Link to="/" className="auth-guest">Continue as guest</Link>

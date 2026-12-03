@@ -1,19 +1,21 @@
 import React from 'react';
 import { Route, Routes } from 'react-router-dom';
 import Mainmenu from './component/Mainmenu';
-import Tictactoe from './pages/tictactoe';
-import Hexafall from './pages/hexafall';
-import TictactoeOnline from './pages/tictactoeonline';
-import TictactoeLocal from './pages/tictactoelocal';
-import ConnectFour from './pages/connectfour';
-import Wordquiz from './pages/wordquiz';
+const Tictactoe = React.lazy(() => import('./pages/tictactoe'));
+const Hexafall = React.lazy(() => import('./pages/hexafall'));
+const TictactoeOnline = React.lazy(() => import('./pages/tictactoeonline'));
+const TictactoeLocal = React.lazy(() => import('./pages/tictactoelocal'));
+const ConnectFour = React.lazy(() => import('./pages/connectfour'));
+const Wordquiz = React.lazy(() => import('./pages/wordquiz'));
 import AuthPage from './pages/AuthPage';
 import { AuthProvider } from './context/AuthContext';
 
+const Hub = React.lazy(() => import('./hub/Hub'));
 export default function App() {
   return (
     <AuthProvider>
-    <Routes>
+    <React.Suspense fallback={<main role="status">Loading…</main>}><Routes>
+      <Route path="/hub" element={<Hub />} />
       <Route path="/" element={<Mainmenu />} />
       <Route path="/login" element={<AuthPage mode="login" />} />
       <Route path="/signup" element={<AuthPage mode="signup" />} />
@@ -24,7 +26,7 @@ export default function App() {
       <Route path="/hexa-fall" element={<Hexafall />} />
       <Route path="/wordquiz" element={<Wordquiz />} />
       <Route path="*" element={<Mainmenu />} />
-    </Routes>
+    </Routes></React.Suspense>
     </AuthProvider>
   );
 }
