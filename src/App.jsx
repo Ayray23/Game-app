@@ -10,11 +10,13 @@ const Wordquiz = React.lazy(() => import('./pages/wordquiz'));
 import AuthPage from './pages/AuthPage';
 import { AuthProvider } from './context/AuthContext';
 
+const GameHost = React.lazy(()=>import('./hub/GameHost'));
 const Hub = React.lazy(() => import('./hub/Hub'));
 export default function App() {
   return (
     <AuthProvider>
     <React.Suspense fallback={<main role="status">Loading…</main>}><Routes>
+      <Route path="/play/:gameId" element={<GameHost/>}/>
       <Route path="/hub" element={<Hub />} />
       <Route path="/" element={<Mainmenu />} />
       <Route path="/login" element={<AuthPage mode="login" />} />

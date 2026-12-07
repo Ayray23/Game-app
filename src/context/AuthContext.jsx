@@ -26,7 +26,7 @@ export function AuthProvider({ children }) {
         if (!authMod || !firestoreMod || !active) return;
 
         const { onAuthStateChanged } = authMod;
-        const { doc, onSnapshot, setDoc, serverTimestamp } = firestoreMod;
+        const { doc, onSnapshot, runTransaction, serverTimestamp } = firestoreMod;
 
         let stopProfile = () => {};
         const stopAuth = onAuthStateChanged(auth, (nextUser) => {
@@ -56,8 +56,9 @@ export function AuthProvider({ children }) {
                 totalGames: 0, wins: 0, losses: 0, draws: 0, points: 0,
                 createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
               };
-              await setDoc(ref, fallback, { merge: true });
-              setProfile(fallback);
+              try{await runTransaction(db,async tx=>{if(!(await tx.get(ref)).exists)tx.set(ref,fallback);});}
+              catch{if(active)setLoading(false);}
+              if(active)setProfile(fallback);
             }
             setLoading(false);
           }, () => {

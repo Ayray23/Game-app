@@ -15,8 +15,8 @@ export default function AuthPage({ mode = "login" }) {
   const isSignup = mode === "signup";
 
   useEffect(() => {
-    if (!loading && user) navigate(location.state?.from || "/", { replace: true });
-  }, [user, loading, navigate, location.state]);
+    if (!loading && user && !busy) navigate(location.state?.from || "/", { replace: true });
+  }, [user, loading, busy, navigate, location.state]);
 
   const change = (e) => setForm((v) => ({ ...v, [e.target.name]: e.target.value }));
 
@@ -39,30 +39,23 @@ export default function AuthPage({ mode = "login" }) {
       }
       const {
         createUserWithEmailAndPassword,
-        sendPasswordResetEmail,
         signInWithEmailAndPassword,
         updateProfile,
       } = authMod;
-      const { doc, setDoc, serverTimestamp } = firestoreMod;
+      const { doc, runTransaction, serverTimestamp } = firestoreMod;
 
       if (isSignup) {
         const cred = await createUserWithEmailAndPassword(auth, form.email.trim(), form.password);
         const username = form.username.trim().slice(0, 20);
         await authMod.sendEmailVerification(cred.user);
         await updateProfile(cred.user, { displayName: username });
-        await setDoc(doc(db, "players", cred.user.uid), {
-          uid: cred.user.uid,
-          username,
-          email: cred.user.email || "",
-          avatar: username.slice(0, 1).toUpperCase(),
-          totalGames: 0,
-          wins: 0,
-          losses: 0,
-          draws: 0,
-          points: 0,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        }, { merge: true });
+        const ref=doc(db,'players',cred.user.uid);
+        await runTransaction(db,async tx=>{
+          const old=await tx.get(ref);
+          const changes={username,avatar:username.slice(0,1).toUpperCase(),updatedAt:serverTimestamp()};
+          if(old.exists())tx.update(ref,changes);
+          else tx.set(ref,{...changes,uid:cred.user.uid,email:cred.user.email||'',createdAt:serverTimestamp(),totalGames:0,wins:0,losses:0,draws:0,points:0});
+        });
       } else {
         await signInWithEmailAndPassword(auth, form.email.trim(), form.password);
       }

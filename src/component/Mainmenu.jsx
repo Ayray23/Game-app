@@ -1,4 +1,4 @@
-﻿import React, { useCallback, useEffect, useMemo, useState } from 'react';
+﻿import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { db, loadFirebaseModule } from '../firebase';
@@ -88,7 +88,7 @@ function Modal({ title, onClose, children, wide = false }) {
   );
 }
 
-function RoomsModal({ rooms, onClose, onJoin, name, setName }) {
+function RoomsModal({ rooms, onClose, name, setName }) {
   const [game, setGame] = useState('all');
   const filtered = game === 'all' ? rooms : rooms.filter((r) => r.game === game);
 
@@ -255,6 +255,7 @@ function SettingsModal({ onClose, user, profile, logout }) {
 
 function ProfileModal({ onClose, user, profile }) {
   const [matches, setMatches] = useState([]);
+  const [historyError,setHistoryError]=useState('');
 
   useEffect(() => {
     if (!user || !db) return;
@@ -262,16 +263,15 @@ function ProfileModal({ onClose, user, profile }) {
 
     (async () => {
       const firestoreMod = await loadFirestore();
-      const { collection, getDocs, query, where } = firestoreMod;
-      const q = query(collection(db, 'matches'), where('playerUids', 'array-contains', uid));
+      const { collection, getDocs, query, where,orderBy,limit } = firestoreMod;
+      const q = query(collection(db, 'matches'), where('playerUids', 'array-contains', uid),orderBy('createdAt','desc'),limit(10));
       const s = await getDocs(q);
       setMatches(
         s.docs
           .map((d) => ({ id: d.id, ...d.data() }))
-          .slice(-10)
-          .reverse()
+
       );
-    })();
+    })().catch(()=>setHistoryError('Match history is temporarily unavailable.'));
   }, [user]);
 
   return (
@@ -319,7 +319,7 @@ function ProfileModal({ onClose, user, profile }) {
             </div>
           ))
         ) : (
-          <div className="profile-empty">No completed matches yet.</div>
+          <div className="profile-empty">{historyError || 'No completed matches yet.'}</div>
         )}
       </div>
     </Modal>
@@ -417,11 +417,10 @@ function PreviewCard({ game, room, onJoin }) {
 export default function Mainmenu() {
   const navigate = useNavigate();
   const { user, profile, logout } = useAuth();
-  const [hub, setHub] = useState({ onlinePlayers: 0, activeRooms: 0, rooms: [], leaderboard: [], activity: [] });
+  const [hub, setHub] = useState({ onlinePlayers: null, activeRooms: null, rooms: [], leaderboard: [], activity: [] });
   const [modal, setModal] = useState(null);
   const [name, setName] = useState(() => localStorage.getItem('gamehub_name') || '');
   const [error, setError] = useState('');
-  const [clock, setClock] = useState(Date.now());
   const [profileOpen, setProfileOpen] = useState(false);
 
   const load = useCallback(async () => {
@@ -430,21 +429,17 @@ export default function Mainmenu() {
       if (!res.ok) throw new Error('Hub unavailable');
       setHub(await res.json());
       setError('');
-    } catch (e) {
+    } catch {
       setError('Live server data is temporarily unavailable. Games can still be opened normally.');
     }
   }, []);
 
   useEffect(() => {
     load();
-    const t = setInterval(load, 3000);
+    const t = setInterval(()=>{if(!document.hidden)load();}, 15000);
     return () => clearInterval(t);
   }, [load]);
 
-  useEffect(() => {
-    const t = setInterval(() => setClock(Date.now()), 5000);
-    return () => clearInterval(t);
-  }, []);
 
   const rememberName = (v) => {
     setName(v);
@@ -472,7 +467,6 @@ export default function Mainmenu() {
   const leaders = hub.leaderboard || [];
   const activity = hub.activity || [];
   const displayName = profile?.username || user?.displayName || name || 'Guest';
-  const topRooms = useMemo(() => rooms.slice(0, 4), [rooms]);
 
   return (
     <main className="hub-page">
@@ -506,7 +500,7 @@ export default function Mainmenu() {
           </nav>
 
           <div className="sidebar-profile">
-            <div className="profile-avatar">R</div>
+            <div className="profile-avatar">{displayName.slice(0,1).toUpperCase()}</div>
             <div>
               <b>{displayName}</b>
               <small>
@@ -559,7 +553,7 @@ export default function Mainmenu() {
                 <i /> Online Now
               </span>
               <strong>
-                {hub.onlinePlayers || 0} <small>players</small>
+                {hub.onlinePlayers ?? '—'} <small>players</small>
               </strong>
               <div className="mini-avatars">
                 {rooms

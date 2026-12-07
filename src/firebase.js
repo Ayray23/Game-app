@@ -22,8 +22,8 @@ if(import.meta.env.DEV && firebaseConfig.projectId==='demo-gamehub' && import.me
   connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});connectFirestoreEmulator(db,'127.0.0.1',8080);
 }
 export function loadFirebaseModule(path) {
-  if (path === 'firebase/auth') return import('firebase/auth');
-  if (path === 'firebase/firestore') return import('firebase/firestore');
+  if (path === 'firebase/auth') return import('./lib/authApi');
+  if (path === 'firebase/firestore') return import('./lib/firestoreApi');
   throw new Error('Unsupported Firebase module');
 }
 export default app;
