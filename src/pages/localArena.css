@@ -1,0 +1,11 @@
+.arena .arena-intro {margin:0 0 1.2rem;line-height:1.45}
+.arena-scores {display:grid;grid-template-columns:1fr .8fr 1fr;gap:.5rem}
+.arena-scores > div {display:grid;gap:.2rem;padding:.65rem;text-align:center;border:1px solid #3d506c;border-radius:.65rem;background:#19283e}
+.arena-scores span {font-size:.85rem;color:#d0dbea}
+.arena-scores strong {font-size:1.5rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.arena-scores [data-mark="X"] strong {color:#71eee1}
+.arena-scores [data-mark="O"] strong {color:#ffb770}
+.arena .xo-board button {display:grid;place-items:center;min-width:0;padding:0}
+.arena .xo-controls button {min-height:44px}
+.arena .xo-controls button:disabled {opacity:.55}
+.arena-confirm p {margin:.8rem 0 0}

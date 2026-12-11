@@ -1,6 +1,77 @@
-import React,{useEffect,useState}from'react';import{Link}from'react-router-dom';import{sounds}from'../lib/audio';
-const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];const winnerFor=s=>{for(const[a,b,c]of lines)if(s[a]&&s[a]===s[b]&&s[a]===s[c])return s[a];return null};
-export default function TictactoeLocal(){const[board,setBoard]=useState(Array(9).fill(null)),[turn,setTurn]=useState('X'),[score,setScore]=useState(()=>JSON.parse(localStorage.getItem('ticTacToeScore')||'{"X":0,"O":0}')),[timer,setTimer]=useState(10);const winner=winnerFor(board),finished=!!winner||board.every(Boolean);
-useEffect(()=>{if(finished)return;const id=setInterval(()=>setTimer(t=>{if(t<=1){sounds.timeout();setTurn(v=>v==='X'?'O':'X');return 10}return t-1}),1000);return()=>clearInterval(id)},[finished,turn]);
-const play=i=>{if(board[i]||finished)return;sounds.move();const next=[...board];next[i]=turn;setBoard(next);const win=winnerFor(next);if(win){const ns={...score,[win]:score[win]+1};setScore(ns);localStorage.setItem('ticTacToeScore',JSON.stringify(ns));sounds.win()}else if(next.every(Boolean))sounds.draw();else setTurn(v=>v==='X'?'O':'X');setTimer(10)};const reset=()=>{sounds.click();setBoard(Array(9).fill(null));setTurn('X');setTimer(10)};const resetScore=()=>{const s={X:0,O:0};setScore(s);localStorage.setItem('ticTacToeScore',JSON.stringify(s));sounds.click()};
-return <main className="game-shell game-shell-premium"><section className="game-card local-game-card"><Link className="back-link" to="/tictactoe">← Game modes</Link><div className="local-head"><div><span className="eyebrow">LOCAL ARENA</span><h1>Tic-Tac-Toe</h1><p className="muted">Pass the device. Ten seconds per move.</p></div><div className="local-score"><span className="score-x">X <b>{score.X}</b></span><span className="score-o">O <b>{score.O}</b></span></div></div><div className="ttt-turn"><span className={turn==='X'?'active':''}>{turn}</span><div><b>{winner?winner+' wins!':board.every(Boolean)?'Draw game':turn+' to move'}</b><small>{winner?'Round complete':finished?'Start a new round':'Move before the timer ends'}</small></div><strong>{timer}s</strong></div><div className="ttt-local-board">{board.map((s,i)=><button key={i} className={s?s.toLowerCase():''} onClick={()=>play(i)} disabled={!!s||finished}>{s||'+'}</button>)}</div><div className="button-row"><button className="primary-btn" onClick={reset}>New Round <span>→</span></button><button className="secondary-btn" onClick={resetScore}>Reset Score</button></div></section></main>}
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { winningLine } from '../lib/xo';
+import { sounds } from '../lib/audio';
+import './xo.css';
+import './localArena.css';
+
+const emptyBoard = () => Array(9).fill(null);
+const emptyScore = () => ({ X: 0, O: 0, draws: 0 });
+function readScore() {
+  const score = emptyScore();
+  try {
+    const stored = JSON.parse(localStorage.getItem('ticTacToeScore'));
+    for (const key of Object.keys(score)) {
+      if (Number.isSafeInteger(stored?.[key]) && stored[key] >= 0) score[key] = stored[key];
+    }
+  } catch { /* Keep the game playable when storage is unavailable. */ }
+  return score;
+}
+
+export default function TictactoeLocal() {
+  const [board, setBoard] = useState(emptyBoard);
+  const [score, setScore] = useState(readScore);
+  const [round, setRound] = useState(1);
+  const [confirm, setConfirm] = useState(null);
+  const moves = board.filter(Boolean).length;
+  const turn = moves % 2 === 0 ? 'X' : 'O';
+  const line = winningLine(board);
+  const winner = line && board[line[0]];
+  const finished = Boolean(winner) || moves === 9;
+
+  useEffect(() => {
+    try { localStorage.setItem('ticTacToeScore', JSON.stringify(score)); }
+    catch { /* Scores still work for this visit. */ }
+  }, [score]);
+
+  function play(index) {
+    if (confirm || finished || board[index]) return;
+    const next = board.map((mark, i) => i === index ? turn : mark);
+    setBoard(next);
+    const result = winningLine(next) ? turn : next.every(Boolean) ? 'draws' : null;
+    if (result) {
+      setScore(previous => ({ ...previous, [result]: previous[result] + 1 }));
+      if (result === 'draws') sounds.draw(); else sounds.win();
+    } else sounds.move();
+  }
+  function newRound() {
+    setRound(n => n + 1);
+    setBoard(emptyBoard());
+    setConfirm(null);
+  }
+  return <main className="game-shell xo arena"><section className="xo-panel">
+    <Link className="back-link" to="/tictactoe">← Game modes</Link>
+    <h1>X and O</h1>
+    <p className="arena-intro">Two players, one device. Tap an empty square to play.</p>
+    <div className="arena-scores" aria-label="Local scoreboard">
+      {[['X','Player X'],['draws','Draws'],['O','Player O']].map(([key,label]) =>
+        <div key={key} data-mark={key}><span>{label}</span><strong>{score[key]}</strong></div>)}
+    </div>
+    <div className="xo-status"><strong role="status">{winner ? 'Player '+winner+' wins!' : finished ? 'It’s a draw' : 'Player '+turn+'’s turn'}</strong><span>Round {round}</span></div>
+    <div className="xo-board" role="group" aria-label="Local X and O board">
+      {board.map((mark,i) => <button key={i} type="button" className={[mark, line?.includes(i) && 'won'].filter(Boolean).join(' ')}
+        aria-label={`Row ${Math.floor(i/3)+1}, column ${i%3+1}: ${mark || 'empty'}`}
+        disabled={Boolean(mark) || finished || Boolean(confirm)} onClick={() => play(i)}>{mark}</button>)}
+    </div>
+    {confirm ? <div className="arena-confirm">
+      <p role="status">{confirm === 'round' ? 'Start over and clear this board?' : 'Reset both players’ scores and draws?'}</p>
+      <div className="xo-controls"><button className="secondary-btn" onClick={() => setConfirm(null)}>Cancel</button>
+        <button className="primary-btn" onClick={() => {
+          if (confirm === 'round') newRound(); else {setScore(emptyScore());setConfirm(null);}
+        }}>Confirm reset</button></div>
+    </div> : <div className="xo-controls">
+      <button className="primary-btn" disabled={!moves} onClick={() => finished ? newRound() : setConfirm('round')}>{finished ? 'Play again' : 'Restart round'}</button>
+      <button className="secondary-btn" disabled={!Object.values(score).some(Boolean)} onClick={() => setConfirm('scores')}>Reset scores</button>
+    </div>}
+  </section></main>;
+}
