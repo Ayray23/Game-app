@@ -27,7 +27,7 @@ export default function TictactoeOnline(){const queryRoom=getQueryRoom();
  const autoJoin=()=>{if(socket.auth.seat)return;const saved=localStorage.getItem('gamehub_name')||auth?.currentUser?.displayName||auth?.currentUser?.email?.split('@')[0]||'';if(queryRoom)socket.emit('joinRoom',{roomId:queryRoom,name:(saved||'Player').slice(0,20),game:'ttt'})};socket.on('connect',autoJoin);socket.on('roomCreated',onCreated);socket.on('roomJoined',onJoined);socket.on('game-state',onState);socket.on('chat-message',onChat);socket.on('errorMessage',onError);socket.on('playerLeft',onLeft);const connect=async()=>{let token=null;try{token=await auth?.currentUser?.getIdToken?.()||null}catch{/* Guest play remains available. */}socket.auth={recoverSeat:true,token};socket.connect()};connect();
   return()=>{socket.off('seatKey',saveSeat);socket.off('seatExpired',expired);socket.off('roomHistory',setMessages);socket.off('connect',autoJoin);socket.off('roomCreated',onCreated);socket.off('roomJoined',onJoined);socket.off('game-state',onState);socket.off('chat-message',onChat);socket.off('errorMessage',onError);socket.off('playerLeft',onLeft);socket.disconnect()};
  },[]);
- useEffect(()=>chatRef.current?.scrollTo({top:chatRef.current.scrollHeight,behavior:'smooth'}),[messages]);
+ useEffect(()=>{chatRef.current?.scrollTo({top:chatRef.current.scrollHeight,behavior:'smooth'});},[messages]);
 
  const enterName=name.trim().slice(0,20),meSlot=players.findIndex(p=>p.id===socket.id),myTurn=phase==='game'&&turn===symbol&&!winner&&!board.every(Boolean);
  const createRoom=()=>{if(!enterName)return setError('Enter your name first.');setError('');socket.emit('createRoom',{roomId:makeCode(),name:enterName,game:'ttt'})};
