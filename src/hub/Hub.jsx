@@ -142,7 +142,7 @@ function Workspace({ user }) {
                       <small>{g.category}</small>
                       <h2>{g.name}</h2>
                       <p>{g.multiplayer ? 'Multiplayer' : 'Solo'}</p>
-                      {g.available && <Link to={g.path}>Play {g.name} →</Link>}
+                      {g.available && <Link to={g.id === 'ttt' ? '/tictactoe' : g.path}>Play {g.name} →</Link>}
                     </section>
                   ))}
                 </div>

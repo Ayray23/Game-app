@@ -1,0 +1,17 @@
+.xo {color:#eff5ff}
+.xo-panel {width:min(100%,30rem);margin:auto;padding:clamp(1.2rem,5vw,2.2rem);background:#131e31;border:1px solid #32435e;border-radius:1.4rem;box-sizing:border-box}
+.xo-panel h1 {font-size:clamp(2.4rem,8vw,3.4rem);line-height:1.05;margin:1.3rem 0 .8rem;letter-spacing:-.05em}
+.xo-panel p,.xo-panel small,.xo-status span {color:#c0cee1}
+.xo-modes {display:grid;gap:.65rem;margin-top:1.5rem}
+.xo-modes a,.xo-players,.xo-controls,.xo-status {display:flex;align-items:center;justify-content:space-between;gap:.7rem}
+.xo-modes a {padding:1rem;background:#1c2d46;border:1px solid #3d506c;border-radius:.85rem;text-decoration:none;color:inherit}
+.xo-modes a:hover,.xo-board button:enabled:hover {background:#29405c}
+.xo-modes strong,.xo-modes small {display:block}.xo-modes small{margin-top:.25rem}
+.xo-players{justify-content:flex-start;gap:1.4rem}.xo-players b{color:#71eee1}.xo-players span+span b{color:#ffb770}
+.xo-status {margin:1.25rem 0 .6rem}.xo-status span {font-size:.85rem}
+.xo-board {display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem}
+.xo-board button {aspect-ratio:1;background:#1d2c42;border:1px solid #43536d;border-radius:.65rem;font-size:clamp(2.4rem,10vw,4.2rem);font-weight:800;line-height:1;color:#71eee1}
+.xo-board button:disabled{opacity:1}.xo-board .O{color:#ffb770}.xo-board .won{background:#29483f;border-color:#83dbac}
+.xo-controls{margin-top:1rem;flex-wrap:wrap}.xo-controls label{display:grid;font-size:.85rem;gap:.2rem}
+.xo-controls select{background:#1d2c42;color:#eff5ff;padding:.4rem;border:1px solid #61718b;border-radius:.4rem}
+.xo :focus-visible{outline:3px solid #a7eaff;outline-offset:2px}
