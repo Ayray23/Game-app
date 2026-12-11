@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+import { invitedRoom } from './xoInvite';
 import React, { useState, useEffect, useRef } from 'react';
 import Groups from './Groups';
 import { sendEmailVerification } from 'firebase/auth';
@@ -359,6 +361,9 @@ export function Community({ hub, run, user, tab }) {
               · {new Date(m.at).toLocaleTimeString()}
               <br />
               {m.text}{' '}
+              {m.uid !== user.uid && invitedRoom(m.text) && (
+                <Link className="primary-btn" style={{display:"inline-block",margin:"6px 0"}} to={"/tictactoeonline?room=" + invitedRoom(m.text)}>Join game</Link>
+              )}
               {m.uid === user.uid && (
                 <>
                   <small>{m.read ? 'Read' : 'Sent'}</small>{' '}

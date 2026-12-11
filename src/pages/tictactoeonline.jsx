@@ -1,3 +1,5 @@
+import InviteFriend from '../hub/InviteFriend';
+import {useAuth} from '../context/AuthContext';
 import React,{useEffect,useRef,useState}from'react';
 import{io}from'socket.io-client';
 import{useNavigate}from'react-router-dom';
@@ -21,14 +23,15 @@ function Invite({roomId}){
   catch{setFeedback(url.href)}
  }
  return <div className="invite">
-  <a href={'https://wa.me/?text='+encodeURIComponent(text)} target="_blank" rel="noopener noreferrer">Invite via WhatsApp</a>
+  <InviteFriend roomId={roomId}/>
+  <a href={'https://wa.me/?text='+encodeURIComponent(text)} target="_blank" rel="noopener noreferrer">WhatsApp</a>
   <button onClick={copy}>Copy link</button>
   {feedback&&<small role="status">{feedback}</small>}
  </div>
 }
 
 export default function TictactoeOnline(){const queryRoom=getQueryRoom();
- const navigate=useNavigate();
+ const navigate=useNavigate(); const {user,loading}=useAuth();
  const[phase,setPhase]=useState('setup'),[name,setName]=useState(''),[roomInput,setRoomInput]=useState(queryRoom),[roomId,setRoomId]=useState(''),[symbol,setSymbol]=useState(null),[board,setBoard]=useState(Array(9).fill(null)),[players,setPlayers]=useState([]),[turn,setTurn]=useState('X'),[status,setStatus]=useState('waiting'),[winner,setWinner]=useState(null),[draw,setDraw]=useState(false),[scores,setScores]=useState([]),[round,setRound]=useState(1),[error,setError]=useState(''),[messages,setMessages]=useState([]),[message,setMessage]=useState('');
  const [open,setOpen]=useState(false),[unread,setUnread]=useState(0);
  const trigger=useRef(null),closeButton=useRef(null);
@@ -72,7 +75,7 @@ export default function TictactoeOnline(){const queryRoom=getQueryRoom();
  const move=index=>{if(!myTurn||board[index])return;sounds.move();socket.emit('make-move',{roomId,index})};
  const sendMessage=e=>{e.preventDefault();if(!message.trim()||!roomId)return;socket.emit('chat-message',{roomId,text:message});setMessage('')};
 
- if(phase==='setup')return <main className="game-shell"><section className="setup-card"><button className="back-link" onClick={()=>navigate('/tictactoe')}>← Back</button><div className="eyebrow">2 PLAYER ONLINE</div><h1>Tic Tac Toe</h1><p className="muted">Create a private room and play a continuous scored match.</p><input value={name} onChange={e=>setName(e.target.value)} placeholder="Your display name" maxLength={20}/><div className="setup-actions"><button className="primary-btn" onClick={createRoom}>Create Room</button><div className="join-row"><input value={roomInput} onChange={e=>setRoomInput(e.target.value.toUpperCase())} placeholder="ROOM CODE" maxLength={8}/><button className="secondary-btn" onClick={joinRoom}>Join</button></div></div>{error&&<div className="error-box">{error}</div>}</section></main>;
+ if(phase==='setup')return <main className="game-shell"><section className="setup-card"><button className="back-link" onClick={()=>navigate('/tictactoe')}>← Back</button><div className="eyebrow">2 PLAYER ONLINE</div><h1>Tic Tac Toe</h1><p className="muted">Create a private room and play a continuous scored match.</p>{!loading&&!user&&<p><button className="back-link" onClick={()=>navigate("/login",{state:{from:"/tictactoeonline"}})}>Sign in</button> to invite GameHub friends.</p>}<input value={name} onChange={e=>setName(e.target.value)} placeholder="Your display name" maxLength={20}/><div className="setup-actions"><button className="primary-btn" onClick={createRoom}>Create Room</button><div className="join-row"><input value={roomInput} onChange={e=>setRoomInput(e.target.value.toUpperCase())} placeholder="ROOM CODE" maxLength={8}/><button className="secondary-btn" onClick={joinRoom}>Join</button></div></div>{error&&<div className="error-box">{error}</div>}</section></main>;
 
  return <main className="game-shell online-xo"><div className="online-layout"><section className="game-card" inert={open}>
   <GameHUD title="Tic-Tac-Toe" roomId={roomId} players={players} scores={scores} round={round} meSlot={meSlot} status={status} winner={winner} draw={draw} notice={status==="waiting"?"Waiting for opponent…":status==="finished"?(draw?"Round draw":winner===meSlot?"Round won!":"Round lost"):turn===symbol?"Your turn":"Opponent’s turn"} onExit={()=>navigate('/tictactoe')}>

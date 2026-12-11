@@ -44,3 +44,11 @@
  .online-xo .game-card {padding-bottom:54px}
  .online-xo .game-board-surface {bottom:5px}
 }
+.online-xo .invite .invite-primary {background:#4563f1;color:white}
+.online-xo .invite a {background:#193a35;color:#7ef1c4}
+.friend-picker {margin:auto;width:min(92vw,390px);max-height:80dvh;overflow:auto;padding:18px;background:#0f1930;color:white;border:1px solid #435778;border-radius:20px}
+.friend-picker::backdrop {background:#020615bb}
+.friend-picker p {font-size:14px;line-height:1.5;color:#c1d0ec}
+.friend-picker .invite-row {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;overflow-wrap:anywhere}
+.friend-picker button {flex:none}
+.friend-picker button:disabled {color:#7ef1c4}
