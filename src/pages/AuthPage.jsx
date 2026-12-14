@@ -1,4 +1,4 @@
-import {usernameLogin} from '../lib/playerApi';
+import {usernameLogin,refreshLoginName} from '../lib/playerApi';
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { auth, db, firebaseConfigured, loadFirebaseModule } from "../firebase";
@@ -51,6 +51,7 @@ export default function AuthPage({ mode = "login" }) {
         const username = form.username.trim().slice(0, 20);
         void authMod.sendEmailVerification(cred.user).catch(()=>{});
         await updateProfile(cred.user, { displayName: username });
+        void refreshLoginName(cred.user).catch(()=>{});
         const ref=doc(db,'players',cred.user.uid);
         await runTransaction(db,async tx=>{
           const old=await tx.get(ref);
@@ -60,7 +61,10 @@ export default function AuthPage({ mode = "login" }) {
         });
       } else {
         const login=form.email.trim();
-        if (login.indexOf('@')>0) await signInWithEmailAndPassword(auth,login,form.password);
+        if (login.indexOf('@')>0) {
+          const cred=await signInWithEmailAndPassword(auth,login,form.password);
+          void refreshLoginName(cred.user).catch(()=>{});
+        }
         else await authMod.signInWithCustomToken(auth,await usernameLogin(login,form.password));
       }
       navigate(location.state?.from || "/");

@@ -1,6 +1,14 @@
 import {auth} from '../firebase';
 
 const base=(import.meta.env.VITE_SOCKET_URL || (import.meta.env.DEV?'http://localhost:5000':'https://game-server-1-sxiw.onrender.com')).replace(/\/$/,'');
+export async function refreshLoginName(user){
+  const token=await user.getIdToken();
+  const response=await fetch(base+'/player/refresh-name',{
+    method:'POST',headers:{Authorization:'Bearer '+token},
+    redirect:'error',signal:AbortSignal.timeout(45000)
+  });
+  if(!response.ok)throw Error('Could not refresh username');
+}
 export async function usernameLogin(username,password){
   const response=await fetch(base+'/player/login',{
     method:'POST',headers:{'Content-Type':'application/json'},redirect:'error',
