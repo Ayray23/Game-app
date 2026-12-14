@@ -1,43 +1,40 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { computerMove, winningLine } from '../lib/xo';
+import { computerMove } from '../lib/xo';
 import './xo.css';
 
-const emptyBoard = () => Array(9).fill(null);
+import { useRounds } from './useRounds';
 
 function Solo() {
-  const [board, setBoard] = useState(emptyBoard);
+  const { board, score, round, line, winner, finished, move, newRound, resetScore } =
+    useRounds('ticTacToeSoloScore');
   const [difficulty, setDifficulty] = useState('expert');
-  const [round, setRound] = useState(1);
-  const line = winningLine(board);
-  const winner = line && board[line[0]];
-  const finished = Boolean(line) || board.every(Boolean);
   const thinking = !finished && board.filter(m => m === 'X').length > board.filter(m => m === 'O').length;
   useEffect(() => {
     if (!thinking) return;
     const timer = setTimeout(() => {
       const i = computerMove(board, difficulty);
-      if (i !== null) setBoard(board.map((v,j) => j === i ? 'O' : v));
+      if (i !== null) move(i, 'O');
     }, 320);
     return () => clearTimeout(timer);
-  }, [board, difficulty, thinking]);
-  function reset() {
-    setBoard(emptyBoard());
-    setRound(n => n+1);
-  }
+  }, [board, difficulty, thinking, move]);
   const status = winner === 'X' ? 'You win!' : winner === 'O' ? 'Computer wins' : finished ? 'Draw game' : thinking ? 'Computer is thinking…' : 'Your move';
   return <main className="game-shell xo"><section className="xo-panel">
     <Link className="back-link" to="/tictactoe">← Game modes</Link>
     <h1>X and O</h1>
-    <div className="xo-players"><span><b>X</b> You</span><span><b>O</b> Computer</span></div>
-    <div className="xo-status"><strong role="status">{status}</strong><span>Round {round}</span></div>
+    <div className="xo-players"><span><b>X</b> You</span><strong aria-label="Score">{score.X} – {score.O}</strong><span>Computer <b>O</b></span></div>
+    <div className="xo-status"><strong role="status">{status}</strong><span>{finished ? 'Next round in 3s' : 'Round '+round}</span></div>
     <div className="xo-board" role="group" aria-label="X and O board">{board.map((mark,i) =>
       <button key={i} aria-label={`Row ${1+Math.floor(i/3)}, column ${1+i%3}: ${mark || 'empty'}`}
         className={`${mark || ''} ${line?.includes(i) ? 'won' : ''}`} disabled={Boolean(mark) || finished || thinking}
-        onClick={() => setBoard(board.map((v,j) => j === i ? 'X' : v))}>{mark}</button>)}</div>
-    <div className="xo-controls"><label>Difficulty <select value={difficulty} onChange={e => {setDifficulty(e.target.value);reset();}}>
+        onClick={() => move(i, 'X')}>{mark}</button>)}</div>
+    <div className="xo-tally"><span>Draws {score.draws}</span>
+      <button className="back-link" disabled={!Object.values(score).some(Boolean)} onClick={() => {
+        if (window.confirm('Reset your scores and draws?')) resetScore();
+      }}>Reset scores</button></div>
+    <div className="xo-controls"><label>Difficulty <select value={difficulty} onChange={e => {setDifficulty(e.target.value);newRound();}}>
       <option value="casual">Casual</option><option value="expert">Expert</option></select></label>
-      <button className="primary-btn" onClick={reset}>New round</button></div>
+      <button className="primary-btn" onClick={newRound}>{finished ? "Play now" : "New round"}</button></div>
   </section></main>;
 }
 export default function Tictactoe() {
