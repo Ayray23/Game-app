@@ -14,7 +14,7 @@ export default function Matchmaking({ hub, run }) {
         (g) => g.available && g.matchmaking,
       );
       setGames(list);
-      setGame(list[0]?.id || '');
+      setGame(list.find(g=>g.id===new URLSearchParams(location.search).get('game'))?.id || list[0]?.id || '');
     });
     const offered = (p) => {
         setOffer(p);

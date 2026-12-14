@@ -1,0 +1,397 @@
+.ax-shell,
+.ax-menu {
+  color: #ecf3ff;
+  background: radial-gradient(ellipse at top, #172b4a, #070c18 70%);
+  min-height: 100dvh;
+  padding: clamp(6px, 2dvh, 18px);
+  display: grid;
+  place-items: center;
+}
+.ax-panel,
+.ax-menu > section {
+  background: #101c30;
+  border: 1px solid #31465f;
+  border-radius: 20px;
+  padding: clamp(10px, 2dvh, 20px);
+  width: min(100%, 560px);
+  min-width: 0;
+}
+.ax-panel {
+  display: flex;
+  flex-direction: column;
+  height: min(96dvh, 830px);
+  gap: 8px;
+}
+.ax-row,
+.ax-power,
+.ax-rule label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.ax-row {
+  flex-wrap: wrap;
+}
+.ax-panel button:not(.cell),
+.ax-menu button,
+.ax-power button,
+.ax-panel select,
+.ax-menu select,
+.ax-rule select,
+.ax-menu input,
+.ax-menu textarea,
+.ax-panel summary {
+  color: #e8f1ff;
+  border: 1px solid #3a5373;
+  background: #1a2c46;
+  border-radius: 10px;
+  padding: 9px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.ax-rule {
+  display: grid;
+  gap: 6px;
+  text-align: left;
+}
+.ax-rule small,
+.ax-menu small,
+.ax-panel small {
+  color: #b0c5dd;
+  line-height: 1.4;
+}
+.ax-menu h1 {
+  font-size: clamp(28px, 5dvh, 48px);
+  letter-spacing: -0.04em;
+  margin: 14px 0 6px;
+}
+.ax-menu section {
+  display: grid;
+  gap: 12px;
+}
+.ax-menu a,
+.ax-panel a {
+  color: #9fcfff;
+  text-decoration: none;
+}
+.ax-choice {
+  display: grid;
+  gap: 5px;
+  padding: 14px 16px;
+  border: 1px solid #384b6d;
+  border-radius: 14px;
+  background: #192c46;
+}
+.ax-choice strong {
+  color: #f2f7ff;
+  font-size: 18px;
+}
+.ax-choice:hover,
+.ax-menu button:hover,
+.ax-panel button:not(.cell):hover {
+  border-color: #76f3dc;
+}
+.ax-choice strong:after {
+  content: '→';
+  float: right;
+  color: #77eed8;
+}
+.ax-panel .ax-primary,
+.ax-menu .ax-primary,
+.ax-power button[aria-pressed='true'] {
+  background: #73ebd9;
+  color: #06252b;
+  font-weight: 800;
+}
+.ax-surface {
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  flex: 1;
+  container-type: size;
+}
+.ax-board,
+.ax-mini {
+  display: grid;
+  grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
+  gap: 1.5cqmin;
+}
+.ax-board {
+  width: min(100cqmin, 640px);
+  aspect-ratio: 1;
+  --a: #6eeadd;
+  --b: #ffac74;
+  --tile: #1a304a;
+}
+.ax-board[data-theme='berry'] {
+  --a: #ffc2df;
+  --b: #ceaaff;
+  --tile: #382045;
+}
+.ax-board[data-theme='forest'] {
+  --a: #aaffb6;
+  --b: #ffda6b;
+  --tile: #123b30;
+}
+.ax-board.infinity {
+  grid-template: repeat(9, minmax(0, 1fr)) / repeat(9, minmax(0, 1fr));
+  gap: 0.6cqmin;
+}
+.ax-mini {
+  gap: 0.5cqmin;
+  background: #34445e;
+  border-radius: 7px;
+  padding: 0.6cqmin;
+}
+.ax-mini.forced {
+  background: #48dbbc;
+}
+.ax-mini b {
+  display: grid;
+  place-items: center;
+  grid-area: 1/1/4/4;
+  font-size: 16cqmin;
+}
+.ax-board .cell,
+.online-xo .ax-board .cell {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  font: 800 min(17cqmin, 96px)/1 system-ui;
+  color: #dae6ff;
+  border: 1px solid #ffffff18;
+  background: var(--tile);
+  border-radius: 3cqmin;
+  opacity: 1;
+}
+.ax-board .cell.x {
+  color: var(--a);
+}
+.ax-board .cell.o {
+  color: var(--b);
+}
+.ax-board:is(.ultimate, .infinity) .cell,
+.online-xo .ax-board:is(.ultimate, .infinity) .cell {
+  font-size: min(6cqmin, 32px);
+  border-radius: 1cqmin;
+}
+.ax-board .fading.cell {
+  opacity: 0.55;
+  border-style: dashed;
+}
+.ax-board .cell.suggest,
+.ax-board .cell:enabled:hover {
+  outline: 2px solid #fbd082;
+}
+.ax-board .won,
+.ax-board .cell.won {
+  background: #156052;
+  animation: axWin 0.55s ease alternate 3;
+  box-shadow: inset 0 0 0 2px #84ffe7;
+}
+@keyframes axWin {
+  to {
+    transform: scale(0.94);
+    filter: brightness(1.5);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ax-board .won {
+    animation: none !important;
+  }
+}
+.ax-score {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+  background: #081325;
+  border-radius: 12px;
+  padding: 10px;
+  text-align: center;
+}
+.ax-score span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ax-score strong,
+.ax-clock {
+  font-size: 22px;
+  color: #75efdb;
+}
+.ax-power {
+  justify-content: center;
+  text-transform: capitalize;
+}
+.ax-dialog {
+  margin: auto;
+  width: min(94vw, 460px);
+  max-height: 88dvh;
+  overflow: auto;
+  background: #0e1e35;
+  color: white;
+  border: 1px solid #496385;
+  border-radius: 16px;
+  padding: 18px;
+}
+.ax-dialog::backdrop {
+  background: #04091ac9;
+}
+.ax-dialog > div {
+  display: grid;
+  gap: 12px;
+}
+.ax-dialog .ax-surface,
+.ax-menu .ax-surface {
+  height: min(55dvh, 370px);
+  flex: none;
+}
+.ax-menu textarea,
+.ax-menu input {
+  width: 100%;
+}
+.ax-menu table {
+  font-size: 14px;
+  text-align: left;
+  width: 100%;
+}
+.ax-menu td {
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+.ax-menu section,
+.ax-panel {
+  box-sizing: border-box;
+}
+.ax-panel button:disabled:not(.cell) {
+  opacity: 0.5;
+}
+@media (max-height: 500px) and (min-width: 520px) {
+  .ax-panel {
+    width: min(100%, 850px);
+    display: grid;
+    grid-template-columns: 1fr 45%;
+    grid-auto-rows: max-content;
+    align-content: center;
+    position: relative;
+  }
+  .ax-panel > * {
+    grid-column: 2;
+  }
+  .ax-panel > .ax-surface {
+    position: absolute;
+    grid-column: 1/2;
+    inset: 6px;
+  }
+}
+@media (max-width: 400px), (max-height: 540px) {
+  .ax-panel button:not(.cell),
+  .ax-panel select {
+    padding: 6px;
+    font-size: 12px;
+  }
+  .ax-panel {
+    font-size: 13px;
+    gap: 5px;
+  }
+}
+.ax-links {
+  display: grid;
+  gap: 8px;
+}
+.ax-menu .ax-row a {
+  padding: 6px 0;
+  font-size: 14px;
+}
+.ax-menu .ax-row a:hover {
+  text-decoration: underline;
+}
+.ax-menu .ax-rule label {
+  font-weight: bold;
+}
+.ax-menu .ax-rule select {
+  min-width: 50%;
+}
+@media (max-height: 690px) {
+  .ax-menu > section {
+    gap: 8px;
+  }
+  .ax-choice {
+    padding: 9px 12px;
+  }
+  .ax-menu h1 {
+    margin: 0;
+  }
+}
+.online-xo .chat-card .ax-power {
+  padding: 6px;
+}
+.online-xo .ax-board .cell.x {
+  color: var(--a);
+}
+.online-xo .ax-board .cell.o {
+  color: var(--b);
+}
+.online-xo .ax-board .cell.won {
+  background: #156052;
+}
+@media (max-height: 490px) and (min-width: 530px) {
+  .online-xo .game-card > .ax-surface {
+    grid-column: 1/2;
+    position: absolute;
+    inset: 5px;
+  }
+  .online-xo .ax-power button {
+    padding: 4px;
+  }
+}
+.ax-board {
+  position: relative;
+}
+.ax-stroke {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+.ax-stroke line {
+  stroke: #c7ffed;
+  stroke-linecap: round;
+  stroke-width: 1.2;
+  stroke-dasharray: 1;
+  animation: axDraw 0.46s ease-out;
+}
+@keyframes axDraw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ax-stroke line {
+    animation: none;
+  }
+}
+.ax-panel .ax-row button[aria-label='Toggle fullscreen'] {
+  padding: 4px 8px;
+}
+.ax-panel .ax-surface,
+.online-xo .ax-surface {
+  touch-action: manipulation;
+}
+.ax-panel .ax-dialog .ax-surface {
+  height: min(40dvh, 340px);
+}
+.ax-menu .ax-rule small {
+  min-height: 2.5em;
+}

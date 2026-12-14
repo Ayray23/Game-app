@@ -13,6 +13,12 @@ function Workspace({ user }) {
     [tab, setTab] = useState('Lobby'),
     [games, setGames] = useState([]),
     [health, setHealth] = useState(null);
+  const [invite,setInvite]=useState(null);
+  useEffect(()=>{
+    function incoming({code}){if(/^[A-Z0-9]{6}$/.test(code))setInvite(code)}
+    hub.socket?.on('xo:invite',incoming);
+    return ()=>hub.socket?.off('xo:invite',incoming);
+  },[hub.socket]);
   const [unread, setUnread] = useState(0);
   useEffect(() => {
     if (hub.status !== 'Connected') return;
@@ -92,6 +98,9 @@ function Workspace({ user }) {
         <Link to="/">Back to dashboard</Link>
       </aside>
       <article>
+        {invite&&<section role="status"><b>A friend invited you to X and O · {invite}</b>{' '}
+        <Link to={'/tictactoeonline?room='+invite}>Accept</Link>{' '}
+        <button onClick={()=>setInvite(null)}>Decline</button></section>}
         <header>
           <span
             className={

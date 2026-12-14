@@ -10,3 +10,6 @@ createRoot(document.getElementById("root")).render(
     <App />
   </BrowserRouter>
 );
+if(import.meta.env.PROD && 'serviceWorker' in navigator){
+  navigator.serviceWorker.register('/xo-worker.js').catch(()=>console.warn('Offline play unavailable'))
+}

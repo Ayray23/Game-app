@@ -1,3 +1,4 @@
+import XoAlerts from "./hub/XoAlerts";
 import React from 'react';
 import { Route, Routes } from 'react-router-dom';
 import Mainmenu from './component/Mainmenu';
@@ -15,6 +16,7 @@ const Hub = React.lazy(() => import('./hub/Hub'));
 export default function App() {
   return (
     <AuthProvider>
+    <XoAlerts/>
     <React.Suspense fallback={<main role="status">Loading…</main>}><Routes>
       <Route path="/play/:gameId" element={<GameHost/>}/>
       <Route path="/hub" element={<Hub />} />
