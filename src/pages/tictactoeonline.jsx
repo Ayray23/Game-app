@@ -241,12 +241,18 @@ export default function TictactoeOnline() {
     socket.on('chat-message', onChat);
     socket.on('errorMessage', onError);
     socket.on('playerLeft', onLeft);
+    const connectionError = () => {
+      if (active) setError('Could not connect to multiplayer. Check your connection or sign in again.');
+    };
+    socket.on('connect_error', connectionError);
     const connect = async () => {
       let token = null;
       try {
+        await auth?.authStateReady();
         token = (await auth?.currentUser?.getIdToken?.()) || null;
       } catch {
-        /* Guest play remains available. */
+        connectionError();
+        return;
       }
       if (!active) return;
       socket.auth = { recoverSeat: true, token };
@@ -254,6 +260,7 @@ export default function TictactoeOnline() {
     };
     connect();
     return () => {
+      socket.off('connect_error', connectionError);
       socket.off('seatKey', saveSeat);
       socket.off('seatExpired', expired);
       socket.off('roomHistory', setMessages);

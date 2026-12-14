@@ -1,7 +1,33 @@
 import { defineConfig } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
 import { createHash } from 'node:crypto';
+// Only the six Firebase web SDK fields are public. Never expose Admin credentials.
+const webFields = {
+  API_KEY: 'apiKey',
+  AUTH_DOMAIN: 'authDomain',
+  PROJECT_ID: 'projectId',
+  STORAGE_BUCKET: 'storageBucket',
+  MESSAGING_SENDER_ID: 'messagingSenderId',
+  APP_ID: 'appId',
+};
+const define = {};
+if (process.env.VERCEL_ENV === 'production') {
+  const modern = Object.keys(webFields).some(k => process.env['VITE_FIREBASE_' + k]);
+  for (const [key, legacy] of Object.entries(webFields)) {
+    const name = 'VITE_FIREBASE_' + key;
+    const value = process.env[modern ? name : legacy]?.trim();
+    if (!value || /PRIVATE KEY|service_account/.test(value))
+      throw new Error('Missing or invalid Firebase web setting ' + name);
+    define['import.meta.env.' + name] = JSON.stringify(value);
+  }
+  const socketUrl = (process.env.VITE_SOCKET_URL || 'https://game-server-1-sxiw.onrender.com').trim();
+  if (new URL(socketUrl).protocol !== 'https:' || socketUrl.includes('foundation-staging'))
+    throw new Error('Production requires an HTTPS multiplayer server outside staging.');
+  define['import.meta.env.VITE_SOCKET_URL'] = JSON.stringify(socketUrl);
+}
+
 export default defineConfig({
+  define,
   plugins: [
     tailwindcss(),
     {
