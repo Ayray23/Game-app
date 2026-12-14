@@ -32,7 +32,7 @@ function Invite({roomId}){
 
 export default function TictactoeOnline(){const queryRoom=getQueryRoom();
  const navigate=useNavigate(); const {user,loading}=useAuth();
- const[phase,setPhase]=useState('setup'),[name,setName]=useState(''),[roomInput,setRoomInput]=useState(queryRoom),[roomId,setRoomId]=useState(''),[symbol,setSymbol]=useState(null),[board,setBoard]=useState(Array(9).fill(null)),[players,setPlayers]=useState([]),[turn,setTurn]=useState('X'),[status,setStatus]=useState('waiting'),[winner,setWinner]=useState(null),[draw,setDraw]=useState(false),[scores,setScores]=useState([]),[round,setRound]=useState(1),[error,setError]=useState(''),[messages,setMessages]=useState([]),[message,setMessage]=useState('');
+ const[phase,setPhase]=useState('setup'),[name,setName]=useState(null),[roomInput,setRoomInput]=useState(queryRoom),[roomId,setRoomId]=useState(''),[symbol,setSymbol]=useState(null),[board,setBoard]=useState(Array(9).fill(null)),[players,setPlayers]=useState([]),[turn,setTurn]=useState('X'),[status,setStatus]=useState('waiting'),[winner,setWinner]=useState(null),[draw,setDraw]=useState(false),[scores,setScores]=useState([]),[round,setRound]=useState(1),[error,setError]=useState(''),[messages,setMessages]=useState([]),[message,setMessage]=useState('');
  const [open,setOpen]=useState(false),[unread,setUnread]=useState(0);
  const trigger=useRef(null),closeButton=useRef(null);
  const closeChat=()=>{setOpen(false);trigger.current?.focus()};
@@ -64,18 +64,38 @@ export default function TictactoeOnline(){const queryRoom=getQueryRoom();
   const saveSeat=key=>{socket.auth.seat=key};
  const expired=()=>{delete socket.auth.seat;setOpen(false);setPhase('setup');setError('Room session expired. Please rejoin.')};
  socket.on('seatKey',saveSeat);socket.on('seatExpired',expired);socket.on('roomHistory',setMessages);
- const autoJoin=()=>{if(socket.auth.seat)return;const saved=localStorage.getItem('gamehub_name')||auth?.currentUser?.displayName||auth?.currentUser?.email?.split('@')[0]||'';if(queryRoom)socket.emit('joinRoom',{roomId:queryRoom,name:(saved||'Player').slice(0,20),game:'ttt'})};socket.on('connect',autoJoin);socket.on('roomCreated',onCreated);socket.on('roomJoined',onJoined);socket.on('game-state',onState);socket.on('chat-message',onChat);socket.on('errorMessage',onError);socket.on('playerLeft',onLeft);const connect=async()=>{let token=null;try{token=await auth?.currentUser?.getIdToken?.()||null}catch{/* Guest play remains available. */}socket.auth={recoverSeat:true,token};socket.connect()};connect();
-  return()=>{socket.off('seatKey',saveSeat);socket.off('seatExpired',expired);socket.off('roomHistory',setMessages);socket.off('connect',autoJoin);socket.off('roomCreated',onCreated);socket.off('roomJoined',onJoined);socket.off('game-state',onState);socket.off('chat-message',onChat);socket.off('errorMessage',onError);socket.off('playerLeft',onLeft);socket.disconnect()};
+ let active=true;socket.on('roomCreated',onCreated);socket.on('roomJoined',onJoined);socket.on('game-state',onState);socket.on('chat-message',onChat);socket.on('errorMessage',onError);socket.on('playerLeft',onLeft);const connect=async()=>{let token=null;try{token=await auth?.currentUser?.getIdToken?.()||null}catch{/* Guest play remains available. */}if(!active)return;socket.auth={recoverSeat:true,token};socket.connect()};connect();
+  return()=>{socket.off('seatKey',saveSeat);socket.off('seatExpired',expired);socket.off('roomHistory',setMessages);active=false;socket.off('roomCreated',onCreated);socket.off('roomJoined',onJoined);socket.off('game-state',onState);socket.off('chat-message',onChat);socket.off('errorMessage',onError);socket.off('playerLeft',onLeft);socket.disconnect()};
  },[]);
  useEffect(()=>{chatRef.current?.scrollTo({top:chatRef.current.scrollHeight,behavior:'smooth'});},[messages,open]);
 
- const enterName=name.trim().slice(0,20),meSlot=players.findIndex(p=>p.id===socket.id),myTurn=phase==='game'&&turn===symbol&&!winner&&!board.every(Boolean);
+ const displayName=name ?? ((localStorage.getItem('gamehub_remember_name')!=='0' && localStorage.getItem('gamehub_name')) || user?.displayName || '').slice(0,20);
+ const enterName=displayName.trim().slice(0,20),meSlot=players.findIndex(p=>p.id===socket.id),myTurn=phase==='game'&&turn===symbol&&!winner&&!board.every(Boolean);
  const createRoom=()=>{if(!enterName)return setError('Enter your name first.');setError('');socket.emit('createRoom',{roomId:makeCode(),name:enterName,game:'ttt'})};
  const joinRoom=()=>{if(!enterName)return setError('Enter your name first.');if(!roomInput.trim())return setError('Enter a room code.');setError('');socket.emit('joinRoom',{roomId:roomInput.trim().toUpperCase(),name:enterName,game:'ttt'})};
  const move=index=>{if(!myTurn||board[index])return;sounds.move();socket.emit('make-move',{roomId,index})};
  const sendMessage=e=>{e.preventDefault();if(!message.trim()||!roomId)return;socket.emit('chat-message',{roomId,text:message});setMessage('')};
 
- if(phase==='setup')return <main className="game-shell"><section className="setup-card"><button className="back-link" onClick={()=>navigate('/tictactoe')}>← Back</button><div className="eyebrow">2 PLAYER ONLINE</div><h1>Tic Tac Toe</h1><p className="muted">Create a private room and play a continuous scored match.</p>{!loading&&!user&&<p><button className="back-link" onClick={()=>navigate("/login",{state:{from:"/tictactoeonline"}})}>Sign in</button> to invite GameHub friends.</p>}<input value={name} onChange={e=>setName(e.target.value)} placeholder="Your display name" maxLength={20}/><div className="setup-actions"><button className="primary-btn" onClick={createRoom}>Create Room</button><div className="join-row"><input value={roomInput} onChange={e=>setRoomInput(e.target.value.toUpperCase())} placeholder="ROOM CODE" maxLength={8}/><button className="secondary-btn" onClick={joinRoom}>Join</button></div></div>{error&&<div className="error-box">{error}</div>}</section></main>;
+ if(phase==='setup')return <main className="game-shell">
+  <section className="setup-card xo-setup">
+   <button className="back-link" onClick={()=>navigate('/tictactoe')}>← Game modes</button>
+   <div className="eyebrow">X AND O · ONLINE</div>
+   <h1>{queryRoom?'Join a room':'Play online'}</h1>
+   <p className="muted">{queryRoom?'Choose the name your opponent will see.':'Create a room or join a friend using their code.'}</p>
+   {!queryRoom&&!loading&&!user&&<p><button className="back-link" onClick={()=>navigate('/login',{state:{from:'/tictactoeonline'}})}>Sign in</button> to invite GameHub friends.</p>}
+   <form className="setup-actions" onSubmit={e=>{
+     e.preventDefault();
+     if(queryRoom||roomInput.trim())joinRoom();else createRoom();
+   }}>
+    <label>Your name<input autoComplete="nickname" value={displayName} onChange={e=>{setName(e.target.value);setError('')}} placeholder="Your display name" maxLength={20} required/></label>
+    {!queryRoom&&<><button type="button" className="primary-btn" onClick={createRoom}>Create Room</button><span className="muted">or join a room</span></>}
+    <label>Room code<input value={roomInput} onChange={e=>{setRoomInput(e.target.value.toUpperCase());setError('')}} placeholder="ROOM CODE" maxLength={8}/></label>
+    <button className={queryRoom?'primary-btn':'secondary-btn'} type="submit" disabled={!queryRoom&&!roomInput.trim()}>Join room</button>
+    {error&&<div role="alert" className="error-box">{error}</div>}
+   </form>
+   {queryRoom&&<button className="back-link" onClick={()=>{setRoomInput('');setError('');navigate('/tictactoeonline',{replace:true})}}>Create a different room</button>}
+  </section>
+ </main>;
 
  return <main className="game-shell online-xo"><div className="online-layout"><section className="game-card" inert={open}>
   <GameHUD title="Tic-Tac-Toe" roomId={roomId} players={players} scores={scores} round={round} meSlot={meSlot} status={status} winner={winner} draw={draw} notice={status==="waiting"?"Waiting for opponent…":status==="finished"?(draw?"Round draw":winner===meSlot?"Round won!":"Round lost"):turn===symbol?"Your turn":"Opponent’s turn"} onExit={()=>navigate('/tictactoe')}>

@@ -35,3 +35,13 @@
  .xo-panel .xo-controls {gap:4px}
  .xo-panel .xo-controls button {font-size:12px;padding:6px}
 }
+.xo-picker .xo-panel {width:min(100%,540px)}
+.xo-picker .xo-modes a {display:grid;grid-template-columns:auto 1fr auto;line-height:1.35}
+.xo-modes svg {width:44px;height:44px;padding:9px;border-radius:13px;background:#122035;color:#71eee1}
+.xo-modes a:nth-child(2) svg {color:#ffb770}
+.xo-modes a:last-child svg {color:#bba6ff}
+@media(max-height:670px),(max-width:420px){
+ .xo-picker .xo-panel,.xo-picker .xo-modes a {padding:12px}
+ .xo-picker .xo-modes,.xo-picker h1 {margin-top:12px}
+ .xo-modes svg {width:34px;height:34px;padding:6px}
+}

@@ -43,13 +43,20 @@ function Solo() {
 export default function Tictactoe() {
   const [params] = useSearchParams();
   if (params.get('mode') === 'solo') return <Solo />;
-  return <main className="game-shell xo"><section className="xo-panel">
+  const modes = [
+    ['/tictactoeonline','Online','Create a room, invite a friend or join with a code.','M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M9 17a5 5 0 0 1 6 0M12 20h.1'],
+    ['/tictactoelocal','Offline · Two players','Take turns on the same device.','M7 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM1 21v-2a6 5 0 0 1 12 0v2M16 5a4 4 0 0 1 0 7M17 15q6 0 6 6'],
+    ['?mode=solo','Play the computer','Play solo on Casual or Expert.','M12 3v4M5 7h14q2 0 2 2v9q0 2-2 2H5q-2 0-2-2V9q0-2 2-2ZM8 12v2M16 12v2M1 13h2M21 13h2'],
+  ];
+  return <main className="game-shell xo xo-picker"><section className="xo-panel">
     <Link className="back-link" to="/">← Back to hub</Link>
-    <h1>X and O</h1><p>Get three in a row across, down, or diagonally.</p>
-    <nav aria-label="Game modes" className="xo-modes">{[
-      ['?mode=solo','Play the computer','Choose casual or expert difficulty.'],
-      ['/tictactoelocal','Play on one device','Take turns with someone beside you.'],
-      ['/tictactoeonline','Play online','Create a room or enter a friend’s code.'],
-    ].map(([path,title,description]) => <Link key={path} to={path}><span><strong>{title}</strong><small>{description}</small></span><span aria-hidden="true">→</span></Link>)}</nav>
+    <h1>X and O</h1><p>Choose how you want to play.</p>
+    <nav aria-label="Game modes" className="xo-modes">
+      {modes.map(([path,title,description,icon]) => <Link key={path} to={path}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d={icon}/></svg>
+        <span><strong>{title}</strong><small>{description}</small></span>
+        <span aria-hidden="true">→</span>
+      </Link>)}
+    </nav>
   </section></main>;
 }

@@ -13,7 +13,7 @@ const API = import.meta.env.DEV
 
 const GAME_META = {
   connect4: { title: 'Connect Four', subtitle: 'Strategy · Multiplayer', tone: 'blue', art: 'connect4', path: '/connect-four' },
-  ttt: { title: 'Tic-Tac-Toe', subtitle: 'Fast · Multiplayer', tone: 'purple', art: 'ttt', path: '/tictactoeonline' },
+  ttt: { title: 'Tic-Tac-Toe', subtitle: 'Online · Offline · Computer', tone: 'purple', art: 'ttt', path: '/tictactoe', roomPath: '/tictactoeonline' },
 };
 
 const formatGame = (g) => GAME_META[g]?.title || g;
@@ -98,7 +98,7 @@ function RoomsModal({ rooms, onClose, name, setName }) {
       return;
     }
     localStorage.setItem('gamehub_name', name.trim().slice(0, 20));
-    window.location.href = (GAME_META[r.game]?.path || '/') + '?room=' + encodeURIComponent(r.id);
+    window.location.href = (GAME_META[r.game]?.roomPath || GAME_META[r.game]?.path || '/') + '?room=' + encodeURIComponent(r.id);
   };
 
   return (
@@ -460,7 +460,7 @@ export default function Mainmenu() {
       return;
     }
     localStorage.setItem('gamehub_name', name.trim().slice(0, 20));
-    navigate((GAME_META[r.game]?.path || '/') + '?room=' + encodeURIComponent(r.id));
+    navigate((GAME_META[r.game]?.roomPath || GAME_META[r.game]?.path || '/') + '?room=' + encodeURIComponent(r.id));
   };
 
   const rooms = hub.rooms || [];

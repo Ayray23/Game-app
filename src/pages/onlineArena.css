@@ -52,3 +52,10 @@
 .friend-picker .invite-row {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;overflow-wrap:anywhere}
 .friend-picker button {flex:none}
 .friend-picker button:disabled {color:#7ef1c4}
+.setup-card.xo-setup {width:min(100%,480px);margin:auto;padding:clamp(16px,4dvh,32px)}
+.xo-setup .eyebrow {margin-top:18px}
+.xo-setup h1 {margin:10px 0;font-size:clamp(28px,6vw,40px)}
+.xo-setup label {display:grid;gap:6px;text-align:left;font-weight:600;font-size:14px}
+.xo-setup input {font-size:16px;min-width:0}
+.xo-setup form + button {margin-top:18px}
+.xo-setup button:disabled {opacity:.55;cursor:default}
