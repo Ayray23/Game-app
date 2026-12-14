@@ -60,7 +60,7 @@ export default function AuthPage({ mode = "login" }) {
         });
       } else {
         const login=form.email.trim();
-        if (login.includes('@')) await signInWithEmailAndPassword(auth,login,form.password);
+        if (login.indexOf('@')>0) await signInWithEmailAndPassword(auth,login,form.password);
         else await authMod.signInWithCustomToken(auth,await usernameLogin(login,form.password));
       }
       navigate(location.state?.from || "/");
@@ -69,7 +69,9 @@ export default function AuthPage({ mode = "login" }) {
       const messages = {
         "auth/email-already-in-use": "That email is already registered.",
         "auth/invalid-email": "Enter a valid email address.",
-        "auth/invalid-credential": "Check your login and password. For a shared username, use your email.",
+        "auth/invalid-credential": form.email.trim().indexOf('@')>0
+          ? "That email and password didn’t match. Use Forgot password to reset it."
+          : "We couldn’t sign you in with that username. Try your registered email and password instead.",
         "auth/user-not-found": "Check your login and password.",
         "auth/wrong-password": "Check your login and password.",
         "auth/invalid-api-key": "Sign-in is misconfigured. Refresh the app and try again.",
@@ -87,7 +89,7 @@ export default function AuthPage({ mode = "login" }) {
   };
 
   const reset = async () => {
-    if (!form.email.includes("@")) return setError("Enter your email address to reset your password.");
+    if (form.email.trim().indexOf('@')<=0) return setError("Enter your email address to reset your password.");
     setBusy(true);
     setError("");
     setNotice("");
@@ -130,12 +132,16 @@ export default function AuthPage({ mode = "login" }) {
       </div>
       <form onSubmit={submit} className="auth-form">
         {isSignup && <label>Username<input name="username" value={form.username} onChange={change} maxLength={20} autoComplete="username" placeholder="Your gamer name" required /></label>}
-        <label>{isSignup?"Email":"Email or username"}<input name="email" type={isSignup?"email":"text"} value={form.email} onChange={change} autoComplete={isSignup?"email":"username"} autoCapitalize="none" spellCheck={false} placeholder={isSignup?"you@example.com":"Email or gamer name"} required /></label>
+        <label>{isSignup?"Email":"Email or username"}<input name="email" type={isSignup?"email":"text"} value={form.email} onChange={change} autoComplete={isSignup?"email":"username"} autoCapitalize="none" spellCheck={false} placeholder={isSignup?"you@example.com":"Email or @username"} required /></label>
         <label>Password<input name="password" type={visible ? "text" : "password"} value={form.password} onChange={change} autoComplete={isSignup ? "new-password" : "current-password"} placeholder="••••••••" required /></label>
         {isSignup && <label>Confirm password<input name="confirm" type={visible ? "text" : "password"} value={form.confirm} onChange={change} autoComplete="new-password" placeholder="••••••••" required /></label>}
         <button type="button" className="auth-link-btn" aria-pressed={visible} onClick={()=>setVisible(!visible)}>{visible ? "Hide" : "Show"} password</button>
         <small>You’ll stay signed in on this device. Log out if you share it.</small>
         {error && <div role="alert" className="auth-error">{error}</div>}
+        {!isSignup && error && form.email.trim().indexOf('@')<=0 && <button type="button" className="auth-link-btn" onClick={e=>{
+          const field=e.currentTarget.form.elements.namedItem('email');
+          setForm(previous=>({...previous,email:''}));setError('');field.focus();
+        }}>Use email instead</button>}
         {notice && <div className="auth-notice">{notice}</div>}
         <button className="auth-submit" disabled={busy}>{busy ? "Please wait…" : isSignup ? "Create account →" : "Sign in →"}</button>
       </form>

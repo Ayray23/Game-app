@@ -1,7 +1,7 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const {randomUUID}=require('node:crypto'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const home='http://127.0.0.1:5173';
-const user='Test'+randomUUID().slice(0,8),email=user+'@example.test',pass=randomUUID();
+const user='MiXeD'+randomUUID().slice(0,8),email=user+'@example.test',pass=randomUUID();
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'game-test-'))
 let ctx;
 async function open(dir){
@@ -40,7 +40,7 @@ async function login(p,account,signup=false){
   console.log('Full browser restart retained login')
   await ctx.close()
   p=await open('')
-  await login(p,user)
+  await login(p,"@"+user.toLowerCase())
   await p.goto(home+'/tictactoe?mode=local')
   await p.getByText('1 – 0',{exact:true}).waitFor()
   await p.goto(home+'/tictactoe?mode=history')
