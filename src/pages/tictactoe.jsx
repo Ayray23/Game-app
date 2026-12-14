@@ -1,12 +1,12 @@
-import {read, save} from '../lib/arenaRecords'
+import { read, save } from '../lib/arenaRecords';
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { modes, division } from '../lib/arena.mjs';
 import Series, { Replay } from './Series';
-import { Rules } from './ArenaBoard';
+import MatchMenu from './MatchMenu';
 import { useAuth } from '../context/AuthContext';
 import { useHub } from '../hub/useHub';
-import { levels } from '../lib/strategy';
+
 import './xo.css';
 
 function Ladder({ user }) {
@@ -184,6 +184,8 @@ export default function Tictactoe() {
     return <Series key={kind + rules} kind={kind} mode={rules} />;
   if (kind === 'cup' && bracket)
     return <Series kind="cup" mode={rules} contestants={bracket} />;
+  if (!['cup', 'locker', 'ranks', 'history'].includes(kind))
+    return <MatchMenu {...{ mode, setMode, level, setLevel }} />;
   const home = '/tictactoe';
   return (
     <main className="ax-menu">
@@ -267,62 +269,7 @@ export default function Tictactoe() {
               </>
             )}
           </>
-        ) : (
-          <>
-            <h1>X and O</h1>
-            <Rules mode={mode} setMode={setMode} />
-            <nav className="ax-links" aria-label="Game modes">
-              {[
-                ['/tictactoeonline?', 'Online', 'Host, join or watch a room'],
-                [
-                  '?mode=local&',
-                  'Offline · Two players',
-                  'Take turns on one device',
-                ],
-                [
-                  '?mode=solo&',
-                  'Play the computer',
-                  'Practice with hints or challenge the AI',
-                ],
-              ].map(([url, title, desc]) => (
-                <Link
-                  className="ax-choice"
-                  key={url}
-                  to={url + 'rules=' + mode}
-                >
-                  <strong>{title}</strong>
-                  <small>{desc}</small>
-                </Link>
-              ))}
-            </nav>
-            <label className="ax-row">
-              Computer difficulty
-              <select
-                value={level}
-                onChange={(e) => {
-                  setLevel(+e.target.value);
-                  save('level', +e.target.value);
-                }}
-              >
-                {levels.map((x, i) => (
-                  <option key={x} value={i}>
-                    {x}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="ax-row">
-              <Link to={'?mode=survival&rules=' + mode}>Survival</Link>
-              <Link to={'?mode=cup&rules=' + mode}>Knockout cup</Link>
-              <Link to="/hub?game=ttt">Find opponent</Link>
-            </div>
-            <div className="ax-row">
-              <Link to="?mode=ranks">Rankings</Link>
-              <Link to="?mode=history">Replays</Link>
-              <Link to="?mode=locker">Locker & records</Link>
-            </div>
-          </>
-        )}
+        ) : null}
       </section>
     </main>
   );

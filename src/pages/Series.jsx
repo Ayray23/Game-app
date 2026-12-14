@@ -1,4 +1,5 @@
-import {read, save, record} from '../lib/arenaRecords'
+import Difficulty from './Difficulty';
+import { read, save, record } from '../lib/arenaRecords';
 import React, { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import Board, { Clock } from './ArenaBoard';
@@ -314,22 +315,7 @@ export default function Series({ kind, mode, contestants = [] }) {
                 )}
                 {solo && !survival && (
                   <>
-                    <label>
-                      Difficulty{' '}
-                      <select
-                        value={level}
-                        onChange={(e) => {
-                          setLevel(+e.target.value);
-                          save('level', +e.target.value);
-                        }}
-                      >
-                        {levels.map((x, i) => (
-                          <option key={x} value={i}>
-                            {x}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    <Difficulty level={level} setLevel={setLevel} />
                     <label>
                       Personality{' '}
                       <select
