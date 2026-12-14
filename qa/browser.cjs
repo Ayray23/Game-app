@@ -48,7 +48,7 @@ const { chromium } = require('playwright'),
       );
       assert.ok(response.ok);
       await page.goto('http://127.0.0.1:5173/hub');
-      await page.getByLabel('Email', { exact: true }).fill(email);
+      await page.getByLabel('Email or username', { exact: true }).fill(email);
       await page.getByLabel('Password', { exact: true }).fill(password);
       await page.getByRole('button', { name: 'Sign in →' }).click();
       await page.getByRole('heading', { name: 'Party lobby' }).waitFor();

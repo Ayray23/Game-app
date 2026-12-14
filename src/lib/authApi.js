@@ -1,2 +1,2 @@
-export {createUserWithEmailAndPassword,sendPasswordResetEmail,sendEmailVerification,signInWithEmailAndPassword,
+export {setPersistence,browserLocalPersistence,signInWithCustomToken,createUserWithEmailAndPassword,sendPasswordResetEmail,sendEmailVerification,signInWithEmailAndPassword,
   updateProfile,onAuthStateChanged,signOut,GoogleAuthProvider,signInWithPopup} from 'firebase/auth';

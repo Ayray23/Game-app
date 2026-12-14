@@ -1,3 +1,4 @@
+import {subscribeSync,syncStatus} from '../lib/playerApi';
 import { read, save } from '../lib/arenaRecords';
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -89,6 +90,7 @@ function Ladder({ user }) {
   );
 }
 function Locker() {
+  const status=React.useSyncExternalStore(subscribeSync,syncStatus);
   const [prefs, set] = useState({}),
     stats = read('stats', { wins: 0, best: 0, games: 0, streak: 0 });
   const change = (k, v) => {
@@ -111,7 +113,7 @@ function Locker() {
   return (
     <>
       <h2>Your locker</h2>
-      <small>On this device · Offline two-player wins count for X.</small>
+      <small>{status} · Offline two-player wins count for X.</small>
       <div className="ax-score">
         <span>{stats.wins} wins</span>
         <b>{stats.streak} streak</b>
@@ -252,7 +254,7 @@ export default function Tictactoe() {
             ) : (
               <>
                 <small>
-                  Last 15 completed rounds on this device. Select a game for
+                  Up to 15 recent rounds. Select a game for
                   analysis.
                 </small>
                 {read('history', []).map((game) => {

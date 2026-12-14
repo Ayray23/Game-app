@@ -5,4 +5,5 @@ VITE_SOCKET_URL=http://127.0.0.1:5000 VITE_USE_EMULATORS=true VITE_FIREBASE_API_
 frontend=$!
 trap 'kill "$frontend" 2>/dev/null || true' EXIT
 for i in {1..100}; do curl -fsS http://127.0.0.1:5173 >/dev/null 2>&1 && break; sleep .2; done
+node qa/player.cjs
 node qa/browser.cjs

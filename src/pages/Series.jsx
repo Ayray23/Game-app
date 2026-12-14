@@ -1,3 +1,4 @@
+import {storageKey} from '../lib/playerApi';
 import Difficulty from './Difficulty';
 import { read, save, record } from '../lib/arenaRecords';
 import React, { useEffect, useState, useRef } from 'react';
@@ -48,7 +49,7 @@ export function Replay({ game }) {
 }
 function initialScore(key) {
   try {
-    return JSON.parse(localStorage.getItem(key)) || { X: 0, O: 0, draws: 0 };
+    return read(key,null) || { X: 0, O: 0, draws: 0 };
   } catch {
     return { X: 0, O: 0, draws: 0 };
   }
@@ -65,7 +66,14 @@ export default function Series({ kind, mode, contestants = [] }) {
   const [score, setScore] = useState(() =>
     cup || survival ? { X: 0, O: 0, draws: 0 } : initialScore(key),
   );
-  const [frames, setFrames] = useState(() => [fresh(mode)]),
+  const draft = !cup && !survival && mode!=='blitz' ? storageKey('round:'+key) : null;
+  const [frames, setFrames] = useState(() => {
+    if(draft)try{
+      const saved=JSON.parse(localStorage.getItem(draft));
+      if(Array.isArray(saved)&&saved.at(-1)?.mode===mode&&!saved.at(-1).result)return saved;
+    }catch{ /* Start fresh if this browser cannot restore the board. */ }
+    return [fresh(mode)]
+  }),
     [round, setRound] = useState(1);
   const [level, setLevel] = useState(() => read('level', 3)),
     [style, setStyle] = useState(() => read('style', 'Balanced'));
@@ -97,9 +105,17 @@ export default function Series({ kind, mode, contestants = [] }) {
     pause(true);
     dialog.current.showModal();
   };
+  function saveDraft(list){
+    if(!draft)return;
+    try{
+      if(!list||list.at(-1).result)localStorage.removeItem(draft);
+      else localStorage.setItem(draft,JSON.stringify(list.map((f,i)=>i===list.length-1?f:{...f,seen:undefined})));
+    }catch{ /* Saves remain optional for private browsers. */ }
+  }
   function commit(next) {
     if (!next || end || paused) return;
     const list = [...frames, next];
+    saveDraft(list);
     setFrames(list);
     setHint(null);
     setDeadline(Date.now() + 5000);
@@ -114,7 +130,7 @@ export default function Series({ kind, mode, contestants = [] }) {
     setScore(total);
     if (!cup && !survival)
       try {
-        localStorage.setItem(key, JSON.stringify(total));
+        save(key,total);
       } catch {
         /* session only */
       }
@@ -133,6 +149,7 @@ export default function Series({ kind, mode, contestants = [] }) {
       }
       setScore({ X: 0, O: 0, draws: 0 });
     }
+    saveDraft(null);
     setFrames([fresh(mode)]);
     setRound((n) => n + 1);
     setHint(null);
@@ -278,7 +295,7 @@ export default function Series({ kind, mode, contestants = [] }) {
                 if (confirm('Reset scores and draws?')) {
                   setScore({ X: 0, O: 0, draws: 0 });
                   try {
-                    localStorage.removeItem(key);
+                    save(key,{X:0,O:0,draws:0});
                   } catch {
                     /* optional */
                   }

@@ -15,7 +15,9 @@ if (process.env.VERCEL_ENV === 'production') {
   const modern = Object.keys(webFields).some(k => process.env['VITE_FIREBASE_' + k]);
   for (const [key, legacy] of Object.entries(webFields)) {
     const name = 'VITE_FIREBASE_' + key;
-    const value = process.env[modern ? name : legacy]?.trim();
+    // Older production values were pasted as quoted JS object entries.
+    const value = process.env[modern ? name : legacy]?.trim()
+      .replace(/,$/, '').trim().replace(/^(['"])(.*)\1$/, '$2').trim();
     if (!value || /PRIVATE KEY|service_account/.test(value))
       throw new Error('Missing or invalid Firebase web setting ' + name);
     define['import.meta.env.' + name] = JSON.stringify(value);

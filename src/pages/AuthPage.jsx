@@ -1,3 +1,4 @@
+import {usernameLogin} from '../lib/playerApi';
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { auth, db, firebaseConfigured, loadFirebaseModule } from "../firebase";
@@ -44,10 +45,11 @@ export default function AuthPage({ mode = "login" }) {
       } = authMod;
       const { doc, runTransaction, serverTimestamp } = firestoreMod;
 
+      await authMod.setPersistence(auth,authMod.browserLocalPersistence);
       if (isSignup) {
         const cred = await createUserWithEmailAndPassword(auth, form.email.trim(), form.password);
         const username = form.username.trim().slice(0, 20);
-        await authMod.sendEmailVerification(cred.user);
+        void authMod.sendEmailVerification(cred.user).catch(()=>{});
         await updateProfile(cred.user, { displayName: username });
         const ref=doc(db,'players',cred.user.uid);
         await runTransaction(db,async tx=>{
@@ -57,7 +59,9 @@ export default function AuthPage({ mode = "login" }) {
           else tx.set(ref,{...changes,uid:cred.user.uid,email:cred.user.email||'',createdAt:serverTimestamp(),totalGames:0,wins:0,losses:0,draws:0,points:0});
         });
       } else {
-        await signInWithEmailAndPassword(auth, form.email.trim(), form.password);
+        const login=form.email.trim();
+        if (login.includes('@')) await signInWithEmailAndPassword(auth,login,form.password);
+        else await authMod.signInWithCustomToken(auth,await usernameLogin(login,form.password));
       }
       navigate(location.state?.from || "/");
     } catch (err) {
@@ -65,19 +69,25 @@ export default function AuthPage({ mode = "login" }) {
       const messages = {
         "auth/email-already-in-use": "That email is already registered.",
         "auth/invalid-email": "Enter a valid email address.",
-        "auth/invalid-credential": "Email or password is incorrect.",
+        "auth/invalid-credential": "Check your login and password. For a shared username, use your email.",
+        "auth/user-not-found": "Check your login and password.",
+        "auth/wrong-password": "Check your login and password.",
+        "auth/invalid-api-key": "Sign-in is misconfigured. Refresh the app and try again.",
+        "auth/operation-not-allowed": "This sign-in method is unavailable.",
+        "auth/user-disabled": "This account is disabled.",
+        "username-unavailable": "Username login is unavailable. Try your email instead.",
         "auth/weak-password": "Use a stronger password.",
         "auth/too-many-requests": "Too many attempts. Try again later.",
         "auth/network-request-failed": "Network error. Check your connection.",
       };
-      setError(messages[code] || "Authentication failed. Check your details and try again.");
+      setError(messages[code] || "Sign-in could not finish. Please retry. " + (code || "Check your connection."));
     } finally {
       setBusy(false);
     }
   };
 
   const reset = async () => {
-    if (!form.email.trim()) return setError("Enter your email first.");
+    if (!form.email.includes("@")) return setError("Enter your email address to reset your password.");
     setBusy(true);
     setError("");
     setNotice("");
@@ -120,17 +130,18 @@ export default function AuthPage({ mode = "login" }) {
       </div>
       <form onSubmit={submit} className="auth-form">
         {isSignup && <label>Username<input name="username" value={form.username} onChange={change} maxLength={20} autoComplete="username" placeholder="Your gamer name" required /></label>}
-        <label>Email<input name="email" type="email" value={form.email} onChange={change} autoComplete="email" placeholder="you@example.com" required /></label>
+        <label>{isSignup?"Email":"Email or username"}<input name="email" type={isSignup?"email":"text"} value={form.email} onChange={change} autoComplete={isSignup?"email":"username"} autoCapitalize="none" spellCheck={false} placeholder={isSignup?"you@example.com":"Email or gamer name"} required /></label>
         <label>Password<input name="password" type={visible ? "text" : "password"} value={form.password} onChange={change} autoComplete={isSignup ? "new-password" : "current-password"} placeholder="••••••••" required /></label>
         {isSignup && <label>Confirm password<input name="confirm" type={visible ? "text" : "password"} value={form.confirm} onChange={change} autoComplete="new-password" placeholder="••••••••" required /></label>}
         <button type="button" className="auth-link-btn" aria-pressed={visible} onClick={()=>setVisible(!visible)}>{visible ? "Hide" : "Show"} password</button>
-        {error && <div className="auth-error">{error}</div>}
+        <small>You’ll stay signed in on this device. Log out if you share it.</small>
+        {error && <div role="alert" className="auth-error">{error}</div>}
         {notice && <div className="auth-notice">{notice}</div>}
         <button className="auth-submit" disabled={busy}>{busy ? "Please wait…" : isSignup ? "Create account →" : "Sign in →"}</button>
       </form>
       {import.meta.env.VITE_GOOGLE_SIGN_IN === 'true' && <button className="secondary-btn" disabled={busy} onClick={async()=>{
         setBusy(true);
-        try {const mod=await loadFirebaseModule('firebase/auth');await mod.signInWithPopup(auth,new mod.GoogleAuthProvider());}
+        try {const mod=await loadFirebaseModule('firebase/auth');await mod.setPersistence(auth,mod.browserLocalPersistence);await mod.signInWithPopup(auth,new mod.GoogleAuthProvider());}
         catch {setError('Google sign-in did not finish. Try again.');} finally {setBusy(false);}
       }}>Continue with Google</button>}
       {!isSignup && <button className="auth-link-btn" onClick={reset} disabled={busy}>Forgot password?</button>}
