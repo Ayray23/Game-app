@@ -1,3 +1,4 @@
+import { invitePath } from './xoInvite';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -15,7 +16,7 @@ function Workspace({ user }) {
     [health, setHealth] = useState(null);
   const [invite,setInvite]=useState(null);
   useEffect(()=>{
-    function incoming({code}){if(/^[A-Z0-9]{6}$/.test(code))setInvite(code)}
+    function incoming({code,game}){if(/^[A-Z0-9]{6}$/.test(code))setInvite({code,game})}
     hub.socket?.on('xo:invite',incoming);
     return ()=>hub.socket?.off('xo:invite',incoming);
   },[hub.socket]);
@@ -98,8 +99,8 @@ function Workspace({ user }) {
         <Link to="/">Back to dashboard</Link>
       </aside>
       <article>
-        {invite&&<section role="status"><b>A friend invited you to X and O · {invite}</b>{' '}
-        <Link to={'/tictactoeonline?room='+invite}>Accept</Link>{' '}
+        {invite&&<section role="status"><b>A friend invited you to {invite.game==='connect4'?'Connect Four':'X and O'} · {invite.code}</b>{' '}
+        <Link to={invitePath(invite.game)+invite.code}>Accept</Link>{' '}
         <button onClick={()=>setInvite(null)}>Decline</button></section>}
         <header>
           <span

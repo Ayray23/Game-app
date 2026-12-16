@@ -1,3 +1,4 @@
+import { invitePath } from './xoInvite';
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -6,8 +7,8 @@ function Listen({ user }) {
   const { socket } = useHub(user);
   const [code, setCode] = useState('');
   useEffect(() => {
-    const incoming = ({ code }) => {
-      if (/^[A-Z0-9]{6}$/.test(code)) setCode(code);
+    const incoming = ({ code, game }) => {
+      if (/^[A-Z0-9]{6}$/.test(code)) setCode({code,game});
     };
     socket?.on('xo:invite', incoming);
     return () => socket?.off('xo:invite', incoming);
@@ -29,7 +30,7 @@ function Listen({ user }) {
         boxShadow: '0 4px 30px #0008',
       }}
     >
-      <b>A friend invited you to X and O · {code}</b>
+      <b>A friend invited you to {code.game==='connect4'?'Connect Four':'X and O'} · {code.code}</b>
       <div
         style={{
           display: 'flex',
@@ -37,7 +38,7 @@ function Listen({ user }) {
           marginTop: 10,
         }}
       >
-        <Link className="primary-btn" to={'/tictactoeonline?room=' + code}>
+        <Link className="primary-btn" to={invitePath(code.game)+code.code}>
           Accept
         </Link>
         <button className="secondary-btn" onClick={() => setCode('')}>

@@ -1,10 +1,482 @@
-import React,{useEffect,useRef,useState}from'react';import{io}from'socket.io-client';import{Link}from'react-router-dom';import VoiceChat from'../component/VoiceChat';import GameHUD from'../component/GameHUD';import{auth}from'../firebase';
-const URL=import.meta.env.DEV?'http://localhost:5000':(import.meta.env.VITE_SOCKET_URL||'https://game-server-1-sxiw.onrender.com'),getQueryRoom=()=>new URLSearchParams(window.location.search).get('room')?.trim().toUpperCase()||'';const socket=io(URL,{autoConnect:false});const code=()=>Math.random().toString(36).slice(2,8).toUpperCase();
-export default function ConnectFour(){const queryRoom=getQueryRoom();const[phase,setPhase]=useState('setup'),[name,setName]=useState(''),[room,setRoom]=useState(queryRoom),[id,setId]=useState(''),[players,setPlayers]=useState([]),[board,setBoard]=useState(Array(42).fill(null)),[turn,setTurn]=useState(0),[winner,setWinner]=useState(null),[draw,setDraw]=useState(false),[scores,setScores]=useState([]),[round,setRound]=useState(1),[error,setError]=useState(''),[messages,setMessages]=useState([]),[msg,setMsg]=useState('');const chat=useRef(null);const me=players.find(p=>p.id===socket.id),meSlot=me?.slot;
-useEffect(()=>{const created=x=>{setId(x.roomId);setPhase('waiting')},joined=x=>{setId(x.roomId);setPhase('game')},state=x=>{setId(x.roomId);setPlayers(x.players);setBoard(x.board);setTurn(x.currentTurn);setWinner(x.winner);setDraw(x.draw);setScores(x.scores||[]);setRound(x.round||1);setPhase(x.status==='waiting'?'waiting':x.status==='finished'?'finished':'game')},err=x=>setError(x),left=()=>{setPhase('waiting');setPlayers([]);setBoard(Array(42).fill(null))},chatMsg=x=>setMessages(v=>[...v.slice(-49),x]);const saveSeat=key=>{socket.auth.seat=key};
- const expired=()=>{delete socket.auth.seat;setPhase('setup');setError('Room session expired. Please rejoin.')};
- socket.on('seatKey',saveSeat);socket.on('seatExpired',expired);socket.on('roomHistory',setMessages);
- const autoJoin=()=>{if(socket.auth.seat)return;const saved=localStorage.getItem('gamehub_name')||auth?.currentUser?.displayName||auth?.currentUser?.email?.split('@')[0]||'';if(queryRoom)socket.emit('joinRoom',{roomId:queryRoom,name:(saved||'Player').slice(0,20),game:'connect4'})};socket.on('connect',autoJoin);socket.on('roomCreated',created);socket.on('roomJoined',joined);socket.on('game-state',state);socket.on('errorMessage',err);socket.on('playerLeft',left);socket.on('chat-message',chatMsg);const connect=async()=>{let token=null;try{token=await auth?.currentUser?.getIdToken?.()||null}catch{/* Guest play remains available. */}socket.auth={recoverSeat:true,token};socket.connect()};connect();return()=>{socket.off('seatKey',saveSeat);socket.off('seatExpired',expired);socket.off('roomHistory',setMessages);socket.off('connect',autoJoin);socket.off('roomCreated',created);socket.off('roomJoined',joined);socket.off('game-state',state);socket.off('errorMessage',err);socket.off('playerLeft',left);socket.off('chat-message',chatMsg);socket.disconnect()}},[]);
-useEffect(()=>{chat.current?.scrollTo({top:chat.current.scrollHeight})},[messages]);const enter=name.trim();const create=()=>{if(!enter)return setError('Enter your name.');socket.emit('createRoom',{roomId:code(),name:enter,game:'connect4'})};const join=()=>{if(!enter||!room.trim())return setError('Enter your name and room code.');socket.emit('joinRoom',{roomId:room.trim().toUpperCase(),name:enter,game:'connect4'})};const drop=col=>{if(me?.slot!==turn||winner!==null||draw)return;socket.emit('game-action',{roomId:id,action:'drop',payload:{col}})};const send=e=>{e.preventDefault();if(msg.trim())socket.emit('chat-message',{roomId:id,text:msg});setMsg('')};
-if(phase==='setup')return <main className="game-shell"><section className="setup-card"><Link className="back-link" to="/">← Arcade</Link><div className="eyebrow">2 PLAYER ONLINE</div><h1>Connect Four</h1><p className="muted">Drop four in a row. Share the room code with a friend.</p><input value={name} onChange={e=>setName(e.target.value)} placeholder="Your display name" maxLength={20}/><div className="setup-actions"><button className="primary-btn" onClick={create}>Create Room</button><div className="join-row"><input value={room} onChange={e=>setRoom(e.target.value.toUpperCase())} placeholder="ROOM CODE"/><button className="secondary-btn" onClick={join}>Join</button></div></div>{error&&<div className="error-box">{error}</div>}</section></main>;
-return <main className="game-shell"><div className="online-layout"><section className="game-card"><GameHUD title="Connect Four" roomId={id} players={players} scores={scores} round={round} meSlot={meSlot} status={phase==="finished"?"finished":phase==="waiting"?"waiting":"playing"} winner={winner} draw={draw} notice={phase==="waiting"?"Waiting for opponent…":phase==="finished"?(draw?"Round draw":winner===meSlot?"Round won!":"Round lost"):turn===meSlot?"Your turn":"Opponent’s turn"} onExit={()=>window.location.href="/"}><div className="c4-players">{[0,1].map(i=><div className={me?.slot===i?'player active':'player'} key={i}><b>{i===0?'🔴':'🟡'}</b><span>{players[i]?.name||'Waiting…'}</span></div>)}</div><div className="status">{phase==='waiting'?'Waiting for opponent…':winner!==null?(winner===me?.slot?'You won! 🎉':'Opponent won'):draw?'Draw game':turn===me?.slot?'Your turn':'Opponent’s turn'}</div><div className="c4-surface c4-board-premium">{Array.from({length:7},(_,c)=><button className="c4-drop" key={c} onClick={()=>drop(c)} aria-label={'Drop in column '+(c+1)}>↓</button>)}{board.map((v,i)=><button key={i} className={'c4-hole '+(v===0?'red':v===1?'yellow':'')} onClick={()=>drop(i%7)} disabled={v!==null}>{v!==null?'': ' '}</button>)}</div><VoiceChat socket={socket} roomId={id} players={players}/>{error&&<div className="error-box">{error}</div>}</GameHUD></section><aside className="chat-card"><div className="chat-header"><b>Live Chat</b><span>{players.length}/2</span></div><div className="chat-messages" ref={chat}>{messages.length===0&&<div className="muted chat-empty">Say hello 👋</div>}{messages.map(m=><div className="chat-message" key={m.id}><strong>{m.name}</strong><span>{m.text}</span></div>)}</div><form className="chat-form" onSubmit={send}><input value={msg} onChange={e=>setMsg(e.target.value)} placeholder="Message…" maxLength={300}/><button type="submit">➤</button></form></aside></div></main>}
+import React, { useState, useEffect, useRef } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { io } from "socket.io-client";
+import { useAuth } from "../context/AuthContext";
+import VoiceChat from "../component/VoiceChat";
+import InviteFriend from "../hub/InviteFriend";
+import { storageKey, write } from "../lib/playerApi";
+import { choose, play, start, winning } from "../lib/four.mjs";
+import "./onlineArena.css";
+import "./four.css";
+const endpoint = import.meta.env.DEV
+  ? "http://localhost:5000"
+  : import.meta.env.VITE_SOCKET_URL ||
+    "https://game-server-1-sxiw.onrender.com";
+function Board({ game, move, enabled }) {
+  const line = winning(game.board);
+  return (
+    <div className="fourGrid" data-side={game.currentTurn}>
+      {Array.from({ length: 7 }, (_, c) => (
+        <button
+          key={c}
+          aria-label={"Drop in column " + (c + 1)}
+          disabled={!enabled || game.board[c] !== null}
+          onClick={() => move(c)}
+        >
+          {Array.from({ length: 6 }, (_, row) => {
+            const i = row * 7 + c;
+            return (
+              <i
+                key={i}
+                data-disc={game.board[i]}
+                className={
+                  (line.includes(i) ? "gold " : "") +
+                  (i === game.last ? "recent" : "")
+                }
+              />
+            );
+          })}
+        </button>
+      ))}
+    </div>
+  );
+}
+function Arena({ game, move, enabled, names, label, children }) {
+  return (
+    <section className="fourArena">
+      <div className="fourScore">
+        {[0, 1].map((i) => (
+          <div
+            key={i}
+            className={
+              game.currentTurn === i && game.status === "playing"
+                ? "active"
+                : ""
+            }
+          >
+            <i data-disc={i} />
+            <span>{names[i]}</span>
+            <strong>{game.scores[i] || 0}</strong>
+          </div>
+        ))}
+      </div>
+      <div className="fourTurn" role="status">
+        Round {game.round} ·{" "}
+        {game.status === "finished"
+          ? (game.draw ? "Draw" : names[game.winner] + " won!") +
+            " · Next round shortly"
+          : label}
+      </div>
+      <Board
+        game={game}
+        move={move}
+        enabled={enabled && game.status === "playing"}
+      />
+      {children}
+    </section>
+  );
+}
+function saved(key) {
+  try {
+    const a = JSON.parse(localStorage.getItem(storageKey(key)));
+    if (
+      Array.isArray(a) &&
+      a.length === 2 &&
+      a.every((n) => Number.isSafeInteger(n) && n >= 0)
+    )
+      return a;
+  } catch {}
+  return [0, 0];
+}
+function Local({ solo, level }) {
+  const key = solo ? "fourSolo" : "fourLocal";
+  const [game, set] = useState(() => start(1, saved(key)));
+  const [error, warn] = useState("");
+  const bot = solo && game.currentTurn === 1;
+  useEffect(() => {
+    if (game.status === "finished") {
+      try {
+        write(key, game.scores);
+      } catch {
+        warn("Storage unavailable. Scores are in memory only.");
+      }
+      const timer = setTimeout(
+        () => set(start(game.round + 1, game.scores)),
+        4000,
+      );
+      return () => clearTimeout(timer);
+    }
+    if (bot) {
+      const timer = setTimeout(
+        () => set(play(game, choose(game.board, level))),
+        480,
+      );
+      return () => clearTimeout(timer);
+    }
+  }, [game, bot, key, level]);
+  const names = solo ? ["You", level + " CPU"] : ["Coral", "Gold"];
+  return (
+    <Arena
+      game={game}
+      names={names}
+      enabled={!bot}
+      move={(c) => set((g) => (solo && g.currentTurn === 1 ? g : play(g, c)))}
+      label={
+        bot
+          ? "Thinking…"
+          : solo
+            ? "Your turn"
+            : names[game.currentTurn] + " to play"
+      }
+    >
+      <div>
+        {error || "Connect four horizontally, vertically or diagonally."}
+      </div>
+      <button
+        onClick={() => {
+          if (window.confirm("Clear these scores and restart?")) {
+            set(start());
+            try {
+              write(key, [0, 0]);
+            } catch {
+              warn("Could not save reset.");
+            }
+          }
+        }}
+      >
+        Reset series
+      </button>
+    </Arena>
+  );
+}
+function Online({ initial }) {
+  const { user, profile } = useAuth();
+  const [socket] = useState(() =>
+    io(endpoint, { autoConnect: false, forceNew: true }),
+  );
+  const [name, setName] = useState(
+    profile?.username || user?.displayName || "",
+  );
+  const [room, code] = useState(initial);
+  const [game, set] = useState(null),
+    [error, warn] = useState(""),
+    [ready, online] = useState(false),
+    [busy, wait] = useState(false);
+  const [messages, chat] = useState([]),
+    [open, toggle] = useState(false),
+    [text, type] = useState(""),
+    [copied, copy] = useState("");
+  const log = useRef(),
+    pending = useRef();
+  useEffect(() => {
+    let live = true;
+    const clear = () => {
+      clearTimeout(pending.current);
+      wait(false);
+    };
+    const exit = (reason) => {
+      clear();
+      delete socket.auth.seat;
+      set(null);
+      chat([]);
+      type("");
+      toggle(false);
+      copy("");
+      warn(reason);
+    };
+    socket.on("connect", () => {
+      online(true);
+      warn("");
+    });
+    socket.on("connect_error", () => warn("Connection unavailable. Retrying…"));
+    socket.on("disconnect", () => {
+      online(false);
+      clear();
+      if (!socket.auth.seat) exit("Connection lost. Rejoin the room.");
+    });
+    socket.on("seatKey", (key) => {
+      socket.auth.seat = key;
+    });
+    socket.on("seatExpired", () => exit("Room expired. Please rejoin."));
+    socket.on("game-state", (g) => {
+      clear();
+      set(g);
+      warn("");
+    });
+    socket.on("errorMessage", (msg) => {
+      clear();
+      warn(msg);
+      if (msg.includes("timed out")) exit(msg);
+    });
+    socket.on("playerLeft", () => {
+      chat([]);
+      type("");
+      if (!socket.auth.seat) exit("Opponent left the match.");
+    });
+    socket.on("roomHistory", chat);
+    socket.on("chat-message", (m) => chat((old) => [...old.slice(-49), m]));
+    async function refresh() {
+      try {
+        const token = await user?.getIdToken();
+        if (live) socket.auth.token = token;
+      } catch {
+        if (live) warn("Session unavailable. Sign in again.");
+      }
+    }
+    async function connect() {
+      try {
+        socket.auth = { recoverSeat: true, token: await user?.getIdToken() };
+        socket.io.on("reconnect_attempt", refresh);
+        if (live) socket.connect();
+      } catch {
+        if (live) warn("Please sign in again to play online.");
+      }
+    }
+    connect();
+    return () => {
+      live = false;
+      clearTimeout(pending.current);
+      socket.io.off("reconnect_attempt", refresh);
+      socket.off();
+      socket.disconnect();
+    };
+  }, [socket, user]);
+  useEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [messages, open]);
+  function enter(create) {
+    if (!name.trim()) return warn("Choose a display name.");
+    if (!create && !/^[A-Z0-9]{4,8}$/.test(room.trim()))
+      return warn("Enter a valid room code.");
+    wait(true);
+    warn("");
+    pending.current = setTimeout(() => {
+      wait(false);
+      warn("Room request timed out. Try again.");
+    }, 12000);
+    socket.emit(create ? "createRoom" : "joinRoom", {
+      roomId: create
+        ? crypto.randomUUID().slice(0, 6).toUpperCase()
+        : room.trim(),
+      name: name.trim(),
+      game: "connect4",
+    });
+  }
+  if (!game)
+    return (
+      <form
+        className="fourPanel"
+        onSubmit={(e) => {
+          e.preventDefault();
+          enter(false);
+        }}
+      >
+        <h2>{initial ? "Join a friend" : "Play online"}</h2>
+        <label>
+          Display name
+          <input
+            placeholder="Your name"
+            value={name}
+            maxLength={20}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </label>
+        {!initial && (
+          <button
+            className="bright"
+            type="button"
+            disabled={!ready || busy}
+            onClick={() => enter(true)}
+          >
+            Create room
+          </button>
+        )}
+        <label>
+          Room code
+          <input
+            value={room}
+            maxLength={8}
+            placeholder="Enter code"
+            onChange={(e) => code(e.target.value.toUpperCase())}
+          />
+        </label>
+        <button disabled={!ready || busy}>Join room</button>
+        <small role="status">
+          {error || (!ready ? "Connecting…" : busy ? "Opening room…" : "")}
+        </small>
+      </form>
+    );
+  const { roomId, players, currentTurn, status } = game;
+  const me = players.find((p) => p.id === socket.id)?.slot;
+  const mine = me === currentTurn;
+  const link = location.origin + "/connect-four?room=" + roomId;
+  const names = [0, 1].map(
+    (i) => (players[i]?.name || "Waiting…") + (i === me ? " (you)" : ""),
+  );
+  function send(e) {
+    e.preventDefault();
+    if (!socket.connected || !text.trim()) return;
+    socket.emit("chat-message", { roomId, text: text.trim() });
+    type("");
+  }
+  return (
+    <div className="fourOnline">
+      <Arena
+        game={game}
+        names={names}
+        label={
+          !ready
+            ? "Reconnecting…"
+            : status === "waiting"
+              ? "Waiting for a friend"
+              : mine
+                ? "Your turn"
+                : "Opponent’s turn"
+        }
+        enabled={ready && mine}
+        move={(col) => {
+          if (socket.connected)
+            socket.emit("game-action", {
+              roomId,
+              action: "drop",
+              payload: {
+                col,
+                round: game.round,
+                ply: game.board.filter((v) => v !== null).length,
+              },
+            });
+        }}
+      >
+        <div className="fourTools">
+          <b>Room {roomId}</b>
+          {status === "waiting" && (
+            <>
+              <InviteFriend roomId={roomId} game="connect4" />
+              <button
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(link);
+                    copy("Link copied");
+                  } catch {
+                    copy(link);
+                  }
+                }}
+              >
+                Copy link
+              </button>
+              <small>{copied}</small>
+            </>
+          )}
+        </div>
+        {status !== "waiting" && ready && (
+          <VoiceChat socket={socket} roomId={roomId} players={players} />
+        )}
+        {error && <small role="alert">{error}</small>}
+      </Arena>
+      <button className="fourFloat" onClick={() => toggle(true)}>
+        Chat · {messages.length}
+      </button>
+      <aside className={"fourChat " + (open ? "shown" : "")}>
+        <header>
+          Match chat<button onClick={() => toggle(false)}>Close</button>
+        </header>
+        <div ref={log} role="log">
+          {messages.map((m) => (
+            <p key={m.id}>
+              <b>{m.name}</b> {m.text}
+            </p>
+          ))}
+        </div>
+        <form onSubmit={send}>
+          <input
+            aria-label="Message"
+            placeholder="Message…"
+            value={text}
+            maxLength={300}
+            onChange={(e) => type(e.target.value)}
+          />
+          <button disabled={!ready}>Send</button>
+        </form>
+      </aside>
+    </div>
+  );
+}
+export default function ConnectFour() {
+  const [params, change] = useSearchParams();
+  const initial = params.get("room")?.trim().toUpperCase() || "";
+  const [mode, select] = useState(""),
+    [level, pick] = useState("Standard");
+  const { loading } = useAuth();
+  const view = initial ? "online" : mode;
+  return (
+    <main className="four">
+      <nav>
+        {view ? (
+          <button
+            onClick={() => {
+              change({}, { replace: true });
+              select("");
+            }}
+          >
+            ← Modes
+          </button>
+        ) : (
+          <Link to="/">← GameHub</Link>
+        )}
+        <strong>Connect Four</strong>
+      </nav>
+      {loading ? (
+        <p>Loading…</p>
+      ) : !view ? (
+        <section className="fourPanel">
+          <div className="fourMark">
+            {[0, 1, 0, 1].map((n, i) => (
+              <i key={i} data-disc={n} />
+            ))}
+          </div>
+          <h1>Connect Four</h1>
+          <p>Drop a disc. Line up four in any direction.</p>
+          {[
+            ["online", "Online", "Invite a friend or join a room"],
+            ["local", "Pass and play", "Two players on this device"],
+            ["computer", "Play computer", "Choose your difficulty"],
+          ].map(([id, title, desc]) => (
+            <button className="fourMode" key={id} onClick={() => select(id)}>
+              {title}
+              <small>{desc}</small>
+            </button>
+          ))}
+        </section>
+      ) : view === "computer" ? (
+        <section className="fourPanel">
+          <h2>Choose your opponent</h2>
+          {["Easy", "Standard", "Expert"].map((l, i) => (
+            <button
+              key={l}
+              className="fourMode"
+              onClick={() => {
+                pick(l);
+                select("solo");
+              }}
+            >
+              {l}
+              <small>
+                {
+                  [
+                    "Relaxed practice",
+                    "Blocks threats and sets traps",
+                    "Plans six moves ahead",
+                  ][i]
+                }
+              </small>
+            </button>
+          ))}
+        </section>
+      ) : view === "online" ? (
+        <Online key={initial} initial={initial} />
+      ) : (
+        <Local solo={view === "solo"} level={level} />
+      )}
+    </main>
+  );
+}

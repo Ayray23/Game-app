@@ -1,0 +1,337 @@
+.four {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background:
+    radial-gradient(ellipse at 30% 0, #203765, transparent 65%), #070f21;
+  color: #f3f7ff;
+  padding: 10px 14px 12px;
+  font: 500 15px/1.4 system-ui;
+  text-align: center;
+}
+.four *,
+.four {
+  box-sizing: border-box;
+}
+.four nav,
+.fourChat header,
+.fourTools,
+.fourScore,
+.fourChat form,
+.fourMark {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.four nav {
+  width: min(100%, 1040px);
+  margin-bottom: 8px;
+}
+.four button,
+.four a,
+.four input {
+  font: inherit;
+  color: inherit;
+  background: #203354;
+  border: 1px solid #ffffff24;
+  border-radius: 13px;
+  padding: 10px 14px;
+  cursor: pointer;
+  text-decoration: none;
+}
+.four button:hover:enabled,
+.four .bright {
+  background: #355ee1;
+}
+.four button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.four input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+  background: #091327;
+  margin-top: 6px;
+  cursor: text;
+}
+.fourPanel,
+.fourChat {
+  background: #101d35ed;
+  border: 1px solid #ffffff21;
+  box-shadow: 0 22px 60px #03071566;
+  border-radius: 24px;
+  padding: clamp(16px, 3vw, 30px);
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  text-align: left;
+}
+.fourPanel {
+  margin: auto;
+  width: min(100%, 460px);
+}
+.fourPanel :is(h1, h2, p) {
+  margin: 0;
+}
+.fourPanel h1 {
+  font-size: clamp(30px, 5vw, 42px);
+  letter-spacing: -0.045em;
+}
+.four .fourMode {
+  font-weight: 750;
+  font-size: 18px;
+  text-align: left;
+  padding: 14px 18px;
+}
+.fourMode:before {
+  content: "→";
+  float: right;
+  font-size: 24px;
+}
+.four small,
+.fourPanel p {
+  display: block;
+  color: #c4d4f0;
+  font-size: 14px;
+  font-weight: 450;
+  overflow-wrap: anywhere;
+}
+.four i {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #0a1836;
+  box-shadow:
+    inset 0 4px 6px #0007,
+    0 1px 1px #b6dfff66;
+}
+.four i[data-disc] {
+  width: 23px;
+  background: radial-gradient(circle at 34% 22%, #ffb19c, #ff565d 52%, #be2243);
+  box-shadow:
+    inset 0 -4px 0 #56001933,
+    inset 0 2px 2px #ffffff80,
+    0 3px 5px #00143c66;
+}
+.four i[data-disc="1"] {
+  background: radial-gradient(circle at 34% 22%, #fff4ba, #ffca36 53%, #eb8b11);
+}
+.fourMark {
+  justify-content: flex-start;
+  gap: 5px;
+}
+.fourArena {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  align-items: center;
+  width: min(100%, 650px);
+  margin: auto;
+  min-width: 0;
+}
+.fourScore {
+  width: min(100%, 540px);
+}
+.fourScore > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+  background: #152846;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  padding: 8px;
+}
+.fourScore span,
+.fourTurn {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.fourScore i {
+  flex: none;
+}
+.fourScore strong {
+  margin-left: auto;
+  font-size: 20px;
+}
+.fourScore .active {
+  border-color: #79adff;
+  background: #203c69;
+}
+.fourGrid {
+  width: min(100%, 620px, calc((100dvh - 260px) * 1.16));
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  padding: 1.5%;
+  background: linear-gradient(145deg, #568cff, #2446c5);
+  border-radius: 5%;
+  box-shadow:
+    inset 0 2px 1px #ffffff66,
+    0 6px #152d8a,
+    0 20px 45px #0004;
+  margin-bottom: 7px;
+  overflow: hidden;
+}
+.four .fourGrid button {
+  background: transparent;
+  display: grid;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  opacity: 1;
+  min-width: 0;
+}
+.four .fourGrid button:enabled:hover {
+  background: #ffffff24;
+}
+.four .fourGrid button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -2px;
+}
+.four .fourGrid i {
+  width: 86%;
+  margin: 7%;
+}
+.fourGrid .gold {
+  outline: 3px solid white;
+  outline-offset: -3px;
+}
+.fourGrid .recent {
+  border: 2px solid #fff9;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fourGrid .recent {
+    animation: fall 0.26s ease-in;
+  }
+  @keyframes fall {
+    from {
+      transform: translateY(-700%);
+    }
+  }
+}
+.fourOnline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(265px, 30vw, 350px);
+  width: min(100%, 1040px);
+  align-items: center;
+  margin: auto;
+  gap: 20px;
+}
+.fourTools {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.fourTools button,
+.four .voice-box button {
+  padding: 7px 10px;
+  font-size: 13px;
+}
+.four .voice-box {
+  margin: 0;
+  padding: 5px;
+  gap: 6px;
+}
+.fourChat {
+  min-width: 0;
+  height: min(78dvh, 650px);
+  padding: 16px;
+}
+.fourChat [role="log"] {
+  overflow: auto;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.fourChat b {
+  color: #9dbfff;
+}
+.fourChat input {
+  margin: 0;
+}
+.four .fourFloat,
+.fourChat header button {
+  display: none;
+}
+@media (max-width: 790px) {
+  .fourOnline {
+    display: block;
+    padding-bottom: 46px;
+  }
+  .fourChat {
+    display: none;
+  }
+  .fourChat.shown {
+    display: flex;
+    position: fixed;
+    inset: auto 8px 8px;
+    z-index: 105;
+    height: min(68dvh, 540px);
+    background: #101d35;
+  }
+  .four .fourFloat,
+  .fourChat header button {
+    display: block;
+  }
+  .four .fourFloat {
+    position: fixed;
+    right: 12px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    background: #345be0;
+    z-index: 10;
+  }
+  .fourOnline .fourGrid {
+    width: min(100%, calc((100dvh - 313px) * 1.16));
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .four nav {
+    margin: 0;
+  }
+  .fourOnline {
+    display: block;
+    padding: 0;
+  }
+  .fourArena {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    max-width: 100%;
+    gap: 5px;
+  }
+  .four .fourArena .fourGrid {
+    grid-column: 1;
+    grid-row: 1/6;
+    width: min(100%, calc((100dvh - 80px) * 1.16));
+    margin: auto;
+  }
+  .fourScore {
+    flex-direction: column;
+  }
+  .fourScore > div {
+    width: 100%;
+  }
+  .fourChat:not(.shown) {
+    display: none;
+  }
+  .four .fourFloat,
+  .fourChat header button {
+    display: block;
+  }
+  .four .fourFloat {
+    position: fixed;
+    right: 8px;
+    bottom: 5px;
+  }
+  .fourChat.shown {
+    position: fixed;
+    display: flex;
+    right: 5px;
+    bottom: 5px;
+    width: 320px;
+  }
+}

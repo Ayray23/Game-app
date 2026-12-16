@@ -12,7 +12,7 @@ const API = import.meta.env.DEV
   : import.meta.env.VITE_SOCKET_URL || 'https://game-server-1-sxiw.onrender.com';
 
 const GAME_META = {
-  connect4: { title: 'Connect Four', subtitle: 'Strategy · Multiplayer', tone: 'blue', art: 'connect4', path: '/connect-four' },
+  connect4: { title: 'Connect Four', subtitle: 'Online · Offline · Computer', tone: 'blue', art: 'connect4', path: '/connect-four' },
   ttt: { title: 'Tic-Tac-Toe', subtitle: 'Online · Offline · Computer', tone: 'purple', art: 'ttt', path: '/tictactoe', roomPath: '/tictactoeonline' },
 };
 

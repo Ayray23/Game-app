@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { useHub } from './useHub';
 import { invitation } from './xoInvite';
 
-function Friends({user, roomId}) {
+function Friends({user, roomId, game}) {
   const {status, call, error, socket} = useHub(user);
   const [friends, setFriends] = useState(null);
   const [problem, setProblem] = useState('');
@@ -32,7 +32,7 @@ function Friends({user, roomId}) {
     setBusy(target);
     try {
       if (!ids.current.has(target)) ids.current.set(target, crypto.randomUUID());
-      await call('dm:send', {target, text: invitation(roomId), requestId: ids.current.get(target)});
+      await call('dm:send', {target, text: invitation(roomId, game), requestId: ids.current.get(target)});
       setSent(previous => [...previous, target]);
     } catch (e) {
       setProblem(e.message);
@@ -55,7 +55,7 @@ function Friends({user, roomId}) {
   </>;
 }
 
-export default function InviteFriend({roomId}) {
+export default function InviteFriend({roomId, game}) {
   const {user, loading} = useAuth();
   const dialog = useRef(null);
   return <>
@@ -64,7 +64,7 @@ export default function InviteFriend({roomId}) {
       <div className="invite-row"><strong>Invite a friend</strong>
         <button onClick={() => dialog.current.close()}>Close</button>
       </div>
-      {loading ? 'Loading account…' : user ? <Friends key={user.uid} user={user} roomId={roomId}/> :
+      {loading ? 'Loading account…' : user ? <Friends key={user.uid} user={user} roomId={roomId} game={game}/> :
         <p>Sign in to GameHub before creating a room to invite friends. You can still share this room as a guest.</p>}
     </dialog>
   </>;
