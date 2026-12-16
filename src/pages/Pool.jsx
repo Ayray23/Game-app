@@ -1,3 +1,4 @@
+import { useCue } from "./useCue";
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Online } from "./connectfour";
@@ -17,7 +18,10 @@ function Stage({
   pool,
   rolling,
   angle = 0,
-  power = 1,
+  onStrike,
+  placing,
+  nudge,
+  round,
   top = false,
   show = true,
   cue,
@@ -30,6 +34,33 @@ function Stage({
     soundOn = useRef(),
     current = useRef();
   soundOn.current = !muted;
+  const fired = useRef(false);
+  const sent = useRef(null);
+  const { meter, handlers } = useCue({
+    renderer,
+    canvas,
+    ball: cue || pool.balls[0],
+    angle,
+    onPoint,
+    onStrike: onStrike
+      ? (p) => {
+          fired.current = true;
+          sent.current = performance.now();
+          onStrike(p);
+        }
+      : null,
+    placing,
+    nudge,
+    turnKey: round + ":" + pool.seq,
+  });
+  const power = meter?.power || 0;
+  useEffect(() => {
+    if (!rolling) {
+      fired.current = false;
+      sent.current = null;
+    }
+  }, [pool.seq, round, rolling]);
+
   useEffect(() => {
     const target = canvas.current;
     renderer.current = view(target);
@@ -67,7 +98,7 @@ function Stage({
       return () => cancelAnimationFrame(frame);
     }
     if (!rolling) {
-      draw(props);
+      draw({ ...props, pull: power ? 1 : 0, pulling: true });
       return;
     }
     const { frames, events } = simulate(pool, rolling.shot, true);
@@ -84,7 +115,8 @@ function Stage({
         }
       });
     });
-    const start = performance.now() - (rolling.elapsed || 0);
+    const own = fired.current && performance.now() - sent.current < 3500;
+    const start = performance.now() - (rolling.elapsed || 0) - (own ? 150 : 0);
     let raf,
       cursor = 0,
       hit = false;
@@ -152,14 +184,6 @@ function Stage({
     tick(performance.now());
     return () => cancelAnimationFrame(raf);
   }, [hero, pool, angle, power, rolling, top, show, cue]);
-  function point(e) {
-    if (!onPoint || rolling) return;
-    const rect = canvas.current.getBoundingClientRect();
-    onPoint(
-      renderer.current.point(e.clientX - rect.left, e.clientY - rect.top),
-      e.type === "pointerdown",
-    );
-  }
   useEffect(() => {
     const enable = () => {
       if (window.AudioContext && !audio.current) {
@@ -171,23 +195,38 @@ function Stage({
     return () => window.removeEventListener("pointerdown", enable);
   }, []);
   return (
-    <canvas
-      ref={canvas}
-      aria-label="Pool table. Tap or drag to aim."
-      onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture(e.pointerId);
-        point(e);
-      }}
-      onPointerMove={(e) => {
-        if (e.currentTarget.hasPointerCapture(e.pointerId)) point(e);
-      }}
-    />
+    <>
+      <canvas
+        ref={canvas}
+        tabIndex={onPoint ? 0 : -1}
+        aria-label="Pool table. Aim on the felt, pull the cue back and release. Keyboard: arrows to aim, hold and release Space to shoot."
+        {...handlers}
+      />
+      {meter && (
+        <div
+          className="cueMeter"
+          style={{ left: meter.x, top: meter.y }}
+          role="meter"
+          aria-label="Shot power"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(meter.power * 100)}
+        >
+          <b>
+            {meter.power ? Math.round(meter.power * 100) + "%" : "Pull back"}
+          </b>
+          <div>
+            <i style={{ width: meter.power * 100 + "%" }} />
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 function Table({ game, names, enabled, label, strike, children }) {
   const { pool: g, rolling, round, status } = game;
   const [angle, aim] = useState(0),
-    [power, setPower] = useState(0.92),
+    options = useRef(),
     [spin, setSpin] = useState(0),
     [top, camera] = useState(false),
     [cue, put] = useState(null),
@@ -200,7 +239,7 @@ function Table({ game, names, enabled, label, strike, children }) {
     position(g.hand);
     warn("");
     setSpin(0);
-    setPower(g.seq ? 0.54 : 0.92);
+
     const [x, y] = g.balls[0],
       p = g.balls[targets(g)[0]];
     aim(!g.seq || !p ? 0 : Math.atan2(p[1] - y, p[0] - x));
@@ -267,14 +306,38 @@ function Table({ game, names, enabled, label, strike, children }) {
           rolling={rolling}
           show={can && !placing}
           angle={angle}
-          power={power}
+          round={round}
+          nudge={nudge}
+          placing={placing}
+          onStrike={
+            can && !placing
+              ? (power) =>
+                  strike({ angle, power, spin, cue: cue || g.balls[0] })
+              : null
+          }
           cue={cue}
           top={top}
           muted={muted}
           onPoint={can ? point : null}
         />
       </div>
-      <div className="poolControls">
+      <div className="cueBar">
+        <span>
+          {can
+            ? placing
+              ? "Tap a clear spot to place the white ball"
+              : "Aim on the felt · Pull the cue back · Release"
+            : "8-Ball Pool"}
+        </span>
+        <button
+          aria-label="Table settings"
+          onClick={() => options.current.showModal()}
+        >
+          Settings
+        </button>
+      </div>
+      <dialog className="poolRules cueOptions" ref={options}>
+        <h2>Table settings</h2>
         <button onClick={() => camera(!top)} disabled={!!rolling}>
           {top ? "3D view" : "Overhead"}
         </button>
@@ -284,6 +347,7 @@ function Table({ game, names, enabled, label, strike, children }) {
         {can && g.hand && (
           <button
             onClick={() => {
+              options.current.close();
               position(!placing);
               warn("");
             }}
@@ -291,20 +355,6 @@ function Table({ game, names, enabled, label, strike, children }) {
             {placing ? "Use spot" : "Reposition"}
           </button>
         )}
-        <button
-          aria-label="Aim left"
-          disabled={!can}
-          onClick={() => nudge(-0.003)}
-        >
-          −
-        </button>
-        <button
-          aria-label="Aim right"
-          disabled={!can}
-          onClick={() => nudge(0.003)}
-        >
-          +
-        </button>
         <label>
           Spin · {spin === 0 ? "Centre" : spin > 0 ? "Follow" : "Draw"}
           <input
@@ -318,29 +368,8 @@ function Table({ game, names, enabled, label, strike, children }) {
             onChange={(e) => setSpin(+e.target.value)}
           />
         </label>
-        <label>
-          Power {Math.round(power * 100)}%
-          <input
-            aria-label="Power"
-            type="range"
-            min=".05"
-            max="1"
-            step=".01"
-            value={power}
-            disabled={!can}
-            onChange={(e) => setPower(+e.target.value)}
-          />
-        </label>
-        <button
-          className="shoot"
-          disabled={
-            !can || placing || (g.hand && !place(g.balls, cue || g.balls[0]))
-          }
-          onClick={() => strike({ angle, power, spin, cue: cue || g.balls[0] })}
-        >
-          {g.seq ? "Shoot" : "Break"}
-        </button>
-      </div>
+        <button onClick={() => options.current.close()}>Done</button>
+      </dialog>
       {children}
     </section>
   );
@@ -474,10 +503,15 @@ export default function Pool() {
       <dialog ref={rules} className="poolRules">
         <h2>House rules</h2>
         <p>
-          Tap or drag on the table to aim. The white ring predicts first
-          contact. Use − and + for precision. Set power, then tap Break or
-          Shoot. Follow rolls the cue ball forward after contact. Draw pulls it
-          back.
+          Tap or drag on the felt to aim. Slide the stick sideways for fine
+          adjustments. Grab the cue stick or white ball and pull straight back.
+          The gauge shows your power. Release to shoot, or slide forward to zero
+          to cancel.
+        </p>
+        <p>
+          Use Settings for spin, camera and sound. On a keyboard, focus the
+          table and use the arrows to aim. Hold Shift for fine adjustments. Hold
+          Space to build power, release to shoot or press Escape to cancel.
         </p>
         <p>
           Your first legal pot assigns solids (1–7) or stripes (9–15), including

@@ -285,6 +285,7 @@ export function view(canvas) {
     power,
     show,
     top,
+    pulling = false,
     pull = 0,
     reset = false,
     hero = null,
@@ -338,7 +339,7 @@ export function view(canvas) {
       shade.position.set(p[0] + 0.32, base + 0.05, p[1] + 0.38);
     });
     cue.visible = show && !!positions[0];
-    aim.visible = cue.visible && pull === 0;
+    aim.visible = cue.visible && (pulling || pull === 0);
     if (cue.visible) {
       const [x, y] = positions[0],
         gap = R + 0.45 + pull * power * 9;
@@ -374,6 +375,10 @@ export function view(canvas) {
   }
   return {
     draw,
+    screen(x, z, rise = 0) {
+      const v = new T.Vector3(x, cy + rise, z).project(camera);
+      return [((v.x + 1) * width) / 2, ((1 - v.y) * height) / 2];
+    },
     point(x, y) {
       const ray = new T.Raycaster();
       ray.setFromCamera(
@@ -402,12 +407,17 @@ function flat(canvas) {
   let scale, vertical, w, h;
   return {
     dispose() {},
+    screen(x, y) {
+      return vertical
+        ? [w / 2 + y * scale, h / 2 - x * scale]
+        : [w / 2 + x * scale, h / 2 + y * scale];
+    },
     point(x, y) {
       x = (x - w / 2) / scale;
       y = (y - h / 2) / scale;
       return vertical ? [-y, x] : [x, y];
     },
-    draw({ positions, angle, show }) {
+    draw({ positions, angle, show, pull = 0, power = 0 }) {
       w = canvas.clientWidth;
       h = canvas.clientHeight;
       vertical = h > w;
@@ -440,8 +450,12 @@ function flat(canvas) {
         c.strokeStyle = "#ffce88";
         c.lineWidth = 0.65;
         c.beginPath();
-        c.moveTo(x, y);
-        c.lineTo(x - 34 * Math.cos(angle), y - 34 * Math.sin(angle));
+        const gap = R + 0.45 + 9 * pull * power;
+        c.moveTo(x - gap * Math.cos(angle), y - gap * Math.sin(angle));
+        c.lineTo(
+          x - (45 + gap) * Math.cos(angle),
+          y - (45 + gap) * Math.sin(angle),
+        );
         c.stroke();
       }
       positions.forEach((p, i) => {
