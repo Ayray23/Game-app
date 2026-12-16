@@ -255,7 +255,7 @@
   margin: 0;
 }
 .four .fourFloat,
-.fourChat header button {
+.fourChat header > button:not(.giftOpen) {
   display: none;
 }
 @media (max-width: 790px) {
@@ -275,7 +275,7 @@
     background: #101d35;
   }
   .four .fourFloat,
-  .fourChat header button {
+  .fourChat header > button:not(.giftOpen) {
     display: block;
   }
   .four .fourFloat {
@@ -319,7 +319,7 @@
     display: none;
   }
   .four .fourFloat,
-  .fourChat header button {
+  .fourChat header > button:not(.giftOpen) {
     display: block;
   }
   .four .fourFloat {

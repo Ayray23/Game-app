@@ -1,3 +1,4 @@
+import {VIP,Gifts} from "../Market";
 import {read, record} from '../lib/arenaRecords'
 import Board, { Clock, Rules } from './ArenaBoard';
 import { fresh, modes } from '../lib/arena.mjs';
@@ -57,6 +58,7 @@ function Invite({ roomId }) {
 
 export default function TictactoeOnline() {
   const queryRoom = getQueryRoom();
+  const [vip,setVip]=useState(false);
   const navigate = useNavigate();
   const { user, loading } = useAuth();
   const [phase, setPhase] = useState('setup'),
@@ -144,7 +146,7 @@ export default function TictactoeOnline() {
         board: state.board,
         turn: state.currentTurn,
       };
-      setView({
+      setView({vip:state.vip,
         ...state,
         arena,
         end: state.remaining == null ? null : Date.now() + state.remaining,
@@ -300,7 +302,7 @@ export default function TictactoeOnline() {
     if (!enterName) return setError('Enter your name first.');
     setError('');
     socket.emit('createRoom', {
-      roomId: makeCode(),
+      roomId: makeCode(),vip,
       variant,
       watch,
       name: enterName,
@@ -406,11 +408,12 @@ export default function TictactoeOnline() {
             {!queryRoom && (
               <>
                 <Rules mode={variant} setMode={setVariant} />
+                <VIP value={vip} change={v=>{setVip(v);if(v)allowWatch(false)}}/>
                 <label style={{ display: 'flex', alignItems: 'center' }}>
                   <input
                     style={{ width: 'auto' }}
                     type="checkbox"
-                    checked={watch}
+                    disabled={vip} checked={watch}
                     onChange={(e) => allowWatch(e.target.checked)}
                   />{' '}
                   Allow spectators with this code
@@ -562,7 +565,7 @@ export default function TictactoeOnline() {
           }}
         >
           <div className="chat-header">
-            <b>Game Chat</b>
+            <b>{view?.vip?"VIP":"Game"} Chat</b>{players.length===2&&<Gifts socket={socket} roomId={roomId}/>}
             <span>{players.length}/2 online</span>
             <button
               className="chat-close"

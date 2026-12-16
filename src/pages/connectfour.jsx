@@ -1,3 +1,4 @@
+import {VIP,Gifts} from "../Market";
 import React, { useState, useEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { io } from "socket.io-client";
@@ -150,6 +151,7 @@ function Local({ solo, level }) {
   );
 }
 export function Online({ initial, Table }) {
+ const [vip,setVip]=useState(false);
  const kind=Table?"pool":"connect4";
  const Surface=Table||Arena;
   const { user, profile } = useAuth();
@@ -261,7 +263,7 @@ export function Online({ initial, Table }) {
         ? crypto.randomUUID().slice(0, 6).toUpperCase()
         : room.trim(),
       name: name.trim(),
-      game: kind,
+      game: kind,vip,
     });
   }
   if (!game)
@@ -283,6 +285,7 @@ export function Online({ initial, Table }) {
             onChange={(e) => setName(e.target.value)}
           />
         </label>
+        {!initial&&<VIP value={vip} change={setVip}/>}
         {!initial && (
           <button
             className="bright"
@@ -351,7 +354,7 @@ export function Online({ initial, Table }) {
         }}
       >
         <div className="fourTools">
-          <b>Room {roomId}</b>
+          <b>{game.vip?"VIP · ":""}Room {roomId}</b>
           {status === "waiting" && (
             <>
               <InviteFriend roomId={roomId} game={kind} />
@@ -381,7 +384,7 @@ export function Online({ initial, Table }) {
       </button>
       <aside className={"fourChat " + (open ? "shown" : "")}>
         <header>
-          Match chat<button onClick={() => toggle(false)}>Close</button>
+          Match chat{players.length===2&&<Gifts socket={socket} roomId={roomId}/>}<button onClick={() => toggle(false)}>Close</button>
         </header>
         <div ref={log} role="log">
           {messages.map((m) => (

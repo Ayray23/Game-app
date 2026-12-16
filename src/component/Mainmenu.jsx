@@ -1,4 +1,5 @@
-﻿import React, { useCallback, useEffect, useState } from 'react';
+﻿import {useMarket} from "../Market";
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { db, loadFirebaseModule } from '../firebase';
@@ -256,6 +257,7 @@ function SettingsModal({ onClose, user, profile, logout }) {
 }
 
 function ProfileModal({ onClose, user, profile }) {
+  const {avatar}=useMarket();
   const [matches, setMatches] = useState([]);
   const [historyError,setHistoryError]=useState('');
 
@@ -279,7 +281,7 @@ function ProfileModal({ onClose, user, profile }) {
   return (
     <Modal title="Player Profile" onClose={onClose} wide>
       <div className="profile-mini-hero">
-        <div className="profile-big-avatar">{(profile?.username || user?.displayName || 'P')[0].toUpperCase()}</div>
+        <div className="profile-big-avatar">{avatar||(profile?.username || user?.displayName || 'P')[0].toUpperCase()}</div>
         <div>
           <span className="eyebrow">PLAYER PROFILE</span>
           <h2>{profile?.username || user?.displayName || 'Player'}</h2>
@@ -419,6 +421,7 @@ function PreviewCard({ game, room, onJoin }) {
 export default function Mainmenu() {
   const navigate = useNavigate();
   const { user, profile, logout } = useAuth();
+  const {wallet,avatar}=useMarket();
   const [hub, setHub] = useState({ onlinePlayers: null, activeRooms: null, rooms: [], leaderboard: [], activity: [] });
   const [modal, setModal] = useState(null);
   const [name, setName] = useState(() => localStorage.getItem('gamehub_name') || '');
@@ -487,6 +490,7 @@ export default function Mainmenu() {
             <a className="active" href="#home">
               <span>⌂</span>Home
             </a>
+            <Link to="/store"><span>◉</span>Store {wallet&&" · "+wallet.balance}</Link>
             <a href="#games">
               <span>ϟ</span>Quick Play
             </a>
@@ -502,9 +506,9 @@ export default function Mainmenu() {
           </nav>
 
           <div className="sidebar-profile">
-            <div className="profile-avatar">{displayName.slice(0,1).toUpperCase()}</div>
+            <div className="profile-avatar">{avatar||displayName.slice(0,1).toUpperCase()}</div>
             <div>
-              <b>{displayName}</b>
+              <b>{wallet?.premium?"★ ":""}{displayName}</b>
               <small>
                 <i /> {user ? 'Online' : 'Guest'}
               </small>
@@ -527,7 +531,7 @@ export default function Mainmenu() {
                 ♩
               </button>
               <button className="header-avatar" onClick={() => setModal('settings')}>
-                {displayName.slice(0, 1).toUpperCase()}
+                {avatar||displayName.slice(0, 1).toUpperCase()}
                 <i />
               </button>
             </div>

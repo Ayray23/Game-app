@@ -67,7 +67,7 @@ export default function AuthPage({ mode = "login" }) {
         }
         else await authMod.signInWithCustomToken(auth,await usernameLogin(login,form.password));
       }
-      navigate(location.state?.from || "/");
+      if(window.location.pathname===location.pathname)navigate(location.state?.from || "/");
     } catch (err) {
       const code = err?.code || "";
       const messages = {

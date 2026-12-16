@@ -1,3 +1,4 @@
+import Market,{MarketProvider} from "./Market";
 import XoAlerts from "./hub/XoAlerts";
 import React from 'react';
 import { Route, Routes } from 'react-router-dom';
@@ -17,9 +18,10 @@ const Hub = React.lazy(() => import('./hub/Hub'));
 export default function App() {
   return (
     <AuthProvider>
-    <XoAlerts/>
+    <MarketProvider><XoAlerts/>
     <React.Suspense fallback={<main role="status">Loading…</main>}><Routes>
       <Route path="/play/:gameId" element={<GameHost/>}/>
+      <Route path="/store" element={<Market/>}/>
       <Route path="/hub" element={<Hub />} />
       <Route path="/" element={<Mainmenu />} />
       <Route path="/login" element={<AuthPage mode="login" />} />
@@ -33,6 +35,6 @@ export default function App() {
       <Route path="/wordquiz" element={<Wordquiz />} />
       <Route path="*" element={<Mainmenu />} />
     </Routes></React.Suspense>
-    </AuthProvider>
+    </MarketProvider></AuthProvider>
   );
 }

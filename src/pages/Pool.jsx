@@ -1,3 +1,4 @@
+import {useMarket} from "../Market";
 import { useCue } from "./useCue";
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -28,6 +29,8 @@ function Stage({
   onPoint,
   muted,
 }) {
+  const {wallet}=useMarket();
+  const gold=wallet?.equipped.pool==="gold",blue=wallet?.equipped.felt==="mint";
   const canvas = useRef(),
     renderer = useRef(),
     audio = useRef(),
@@ -63,7 +66,7 @@ function Stage({
 
   useEffect(() => {
     const target = canvas.current;
-    renderer.current = view(target);
+    renderer.current = view(target,{gold,blue});
     const resize = new ResizeObserver(() =>
       renderer.current.draw(current.current),
     );
@@ -74,7 +77,7 @@ function Stage({
       audio.current?.close();
       audio.current = null;
     };
-  }, []);
+  }, [gold,blue]);
   useEffect(() => {
     const positions = pool.balls.slice();
     if (cue) positions[0] = cue;
@@ -183,7 +186,7 @@ function Stage({
     }
     tick(performance.now());
     return () => cancelAnimationFrame(raf);
-  }, [hero, pool, angle, power, rolling, top, show, cue]);
+  }, [hero, pool, angle, power, rolling, top, show, cue,gold,blue]);
   useEffect(() => {
     const enable = () => {
       if (window.AudioContext && !audio.current) {

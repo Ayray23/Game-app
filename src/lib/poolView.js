@@ -68,7 +68,7 @@ function guide(balls, angle) {
   const q = [x + dx * length, y + dy * length];
   return [q, hit && hit.map((n, i) => n + (n - q[i]) * 3)];
 }
-export function view(canvas) {
+export function view(canvas,{gold,blue}={}) {
   const gl = canvas.getContext("webgl2", { antialias: true, alpha: true });
   if (!gl) return flat(canvas);
   const renderer = new T.WebGLRenderer({
@@ -129,9 +129,9 @@ export function view(canvas) {
         h * 0.5,
         w * 0.6,
       );
-      grad.addColorStop(0, "#178b75");
-      grad.addColorStop(0.7, "#086554");
-      grad.addColorStop(1, "#032d2d");
+      grad.addColorStop(0, blue?"#3476be":"#178b75");
+      grad.addColorStop(0.7, blue?"#113568":"#086554");
+      grad.addColorStop(1, blue?"#07162e":"#032d2d");
       c.fillStyle = grad;
       c.fillRect(0, 0, w, h);
       for (let i = 0; i < 220000; i++) {
@@ -223,9 +223,9 @@ export function view(canvas) {
   for (const [start, end, r1, r2, c] of [
     [0, 0.38, 0.27, 0.27, 0x4097cb],
     [0.38, 1.5, 0.27, 0.29, 0xffffe2],
-    [1.5, 25, 0.29, 0.51, 0xf1bc77],
+    [1.5, 25, 0.29, 0.51, gold?0xffda28:0xf1bc77],
     [25, 26, 0.52, 0.52, brass],
-    [26, 45, 0.52, 0.72, 0x181823],
+    [26, 45, 0.52, 0.72, gold?0xcf9020:0x181823],
     [32, 33, 0.61, 0.62, brass],
     [34, 34.4, 0.64, 0.64, brass],
   ]) {
@@ -429,7 +429,7 @@ function flat(canvas) {
       if (vertical) c.rotate(-Math.PI / 2);
       c.fillStyle = "#704130";
       c.fillRect(-55, -30, 110, 60);
-      c.fillStyle = "#0b7961";
+      c.fillStyle = blue?"#154e8c":"#0b7961";
       c.fillRect(-50, -25, 100, 50);
       function circle(x, y, r, col) {
         c.fillStyle = col;
@@ -447,7 +447,7 @@ function flat(canvas) {
         c.moveTo(x, y);
         c.lineTo(...q);
         c.stroke();
-        c.strokeStyle = "#ffce88";
+        c.strokeStyle = gold?"#ffda28":"#ffce88";
         c.lineWidth = 0.65;
         c.beginPath();
         const gap = R + 0.45 + 9 * pull * power;

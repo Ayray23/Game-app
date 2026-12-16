@@ -1,0 +1,174 @@
+.market {
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at top right, #1e244d, transparent 70%), #090f21;
+  color: #f2f6ff;
+  font: 500 15px/1.5 system-ui;
+  padding: 18px clamp(14px, 4vw, 55px);
+}
+.market > div {
+  max-width: 1080px;
+  margin: auto;
+}
+.market nav,
+.marketHero,
+.receipt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.market nav strong,
+.receipt b {
+  color: #ffdc85;
+}
+.market button,
+.market a,
+.giftPicker button,
+.giftOpen {
+  display: inline-block;
+  border: 1px solid #ffffff24;
+  padding: 10px 15px;
+  background: #243254;
+  border-radius: 12px;
+  color: white;
+  font: 600 14px system-ui;
+  cursor: pointer;
+  text-decoration: none;
+}
+.market button:hover:enabled,
+.market [aria-pressed="true"],
+.giftPicker [aria-pressed="true"] {
+  background: #6653dd;
+}
+.market button:disabled,
+.giftPicker button:disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+.marketHero {
+  margin: 24px 0;
+  padding: clamp(17px, 4vw, 44px);
+  border: 1px solid #ffffff25;
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse at top right, #955af4, transparent 64%),
+    linear-gradient(123deg, #182657, #392982);
+  flex-wrap: wrap;
+}
+.marketHero h1 {
+  font-size: clamp(32px, 6vw, 60px);
+  letter-spacing: -0.055em;
+  margin: 4px 0;
+}
+.marketHero button,
+.marketHero a {
+  background: #ffda79;
+  color: #261934;
+}
+.marketTabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.marketTabs button {
+  padding: 10px 12px;
+}
+.marketGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 14px;
+  margin: 18px auto;
+}
+.marketGrid article,
+.receipt {
+  padding: 15px;
+  border-radius: 18px;
+  background: #15203a;
+  border: 1px solid #ffffff14;
+}
+.marketGrid h2 {
+  font-size: 17px;
+  margin: 12px 0;
+}
+.marketGrid button,
+.giftPicker button {
+  margin: 3px;
+}
+.marketArt {
+  background: radial-gradient(ellipse, #473e83, #24274c);
+  border-radius: 14px;
+  text-align: center;
+  font-size: 54px;
+  line-height: 2;
+  color: #ffd770;
+}
+.marketGrid article:nth-child(even) .marketArt {
+  background: radial-gradient(ellipse, #1a686a, #133744);
+}
+.market small,
+.market footer {
+  display: block;
+  color: #b8cae9;
+}
+.market footer {
+  font-size: 13px;
+  padding: 18px 0;
+}
+.marketNotice {
+  padding: 10px;
+  color: #ffdc85;
+}
+.giftPicker {
+  background: #102039;
+  color: white;
+  border: 1px solid #8092bf55;
+  max-width: min(390px, 94vw);
+  border-radius: 22px;
+  padding: 22px;
+  margin: auto;
+}
+.giftPicker p {
+  margin: 12px 0;
+}
+.giftPicker::backdrop {
+  background: #020819aa;
+}
+.giftFlight {
+  position: fixed;
+  top: 20%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 200;
+  background: #10132ee6;
+  color: white;
+  text-align: center;
+  pointer-events: none;
+  padding: 12px 20px;
+  border-radius: 22px;
+}
+.giftFlight strong {
+  display: block;
+  font-size: 62px;
+  animation: giftPop 0.6s ease-out;
+}
+@keyframes giftPop {
+  from {
+    transform: scale(0.1) rotate(-30deg);
+  }
+  70% {
+    transform: scale(1.2);
+  }
+}
+[data-xo="glow"] .ax-board .cell {
+  box-shadow: inset 0 0 12px #30fcd58c;
+  border: 1px solid #66ffe5;
+  text-shadow: 0 0 14px currentColor;
+}
+[data-four="berry"] .four i[data-disc="0"] {
+  background: radial-gradient(circle at 30% 20%, #ffcdfe, #ec3293 58%, #880557);
+}
+[data-four="berry"] .four i[data-disc="1"] {
+  background: radial-gradient(circle at 30% 20%, #dbffff, #42cdf9 58%, #3860ac);
+}
