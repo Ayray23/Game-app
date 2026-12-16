@@ -1,0 +1,358 @@
+.four.pool {
+  background: radial-gradient(
+    ellipse at 52% 45%,
+    #153834,
+    #081817 59%,
+    #040c0e
+  );
+  padding: 8px 14px;
+  color: #f6f3e6;
+  --gold: #f2c580;
+}
+.pool nav {
+  width: min(100%, 1350px);
+  margin: 0;
+}
+.pool nav strong {
+  letter-spacing: 0.05em;
+}
+.pool button,
+.pool a,
+.pool input {
+  background: #152e2d;
+  border-color: #c7eee02a;
+  border-radius: 10px;
+  padding: 8px 13px;
+}
+.pool button:enabled:hover {
+  background: #275249;
+}
+.pool small {
+  color: #a6c5bd;
+  font-size: 12px;
+}
+.poolIntro {
+  width: min(1260px, 100%);
+  margin: auto;
+  display: grid;
+  grid-template-columns: 32% 68%;
+  align-items: center;
+  text-align: left;
+}
+.poolIntro h1 {
+  font: bold clamp(44px, 5.5vw, 80px)/1 Georgia;
+  margin: 16px 0;
+  letter-spacing: -0.06em;
+}
+.poolIntro em,
+.poolIntro > div > small,
+.poolStatus {
+  color: var(--gold);
+}
+.poolIntro p {
+  color: #bccec9;
+  margin-bottom: 24px;
+}
+.poolIntro button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  margin: 10px 0;
+  padding: 14px 19px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.poolIntro button:first-of-type,
+.pool button.shoot,
+.poolRules button {
+  background: linear-gradient(110deg, #ffdfa2, #dfaa5e);
+  color: #15160e;
+  font-weight: 800;
+}
+.poolIntro button:first-of-type small {
+  color: #554328;
+}
+.poolIntro button:first-of-type:hover,
+.pool button.shoot:enabled:hover {
+  background: #ffe6b7;
+}
+.poolDemo {
+  height: min(64dvh, 45vw);
+  pointer-events: none;
+}
+.pool canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+  filter: drop-shadow(0 14px 12px #0006);
+}
+.poolTable {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(100%, 1400px);
+  margin: auto;
+  min-width: 0;
+  align-items: center;
+}
+.poolHud {
+  display: flex;
+  gap: 14px;
+  width: min(100%, 690px);
+}
+.poolHud > div {
+  min-width: 0;
+  flex: 1;
+  background: #091b1c;
+  border: 1px solid #ddeee420;
+  border-radius: 14px;
+  text-align: left;
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.poolHud > div > div {
+  min-width: 0;
+}
+.poolHud b,
+.poolHud small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.poolHud strong {
+  font: 700 25px Georgia;
+  color: var(--gold);
+}
+.poolHud i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-left: 3px;
+  box-shadow: inset 0 1px 2px #ffffff80;
+}
+.poolHud .atTable {
+  border-color: var(--gold);
+  box-shadow: 0 0 20px #fcd68011;
+}
+.poolStatus {
+  font-size: 14px;
+}
+.poolScene {
+  width: 100%;
+  height: calc(100dvh - 225px);
+  min-height: 160px;
+  position: relative;
+}
+.poolControls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.poolControls label {
+  font-size: 12px;
+  text-align: left;
+  min-width: 84px;
+}
+.poolControls input {
+  width: clamp(88px, 10vw, 175px);
+  padding: 0;
+  margin: 0;
+  accent-color: var(--gold);
+}
+.poolControls button {
+  font-size: 14px;
+}
+.poolControls button.shoot {
+  padding: 12px 24px;
+  min-width: 98px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.pool .fourOnline {
+  width: min(100%, 1550px);
+  grid-template-columns: minmax(0, 1fr) clamp(260px, 22vw, 340px);
+  gap: 8px;
+}
+.pool .fourOnline .poolScene {
+  height: calc(100dvh - 307px);
+}
+.pool .fourChat,
+.pool .fourPanel,
+.poolRules {
+  background: #0d2324;
+}
+.poolRules {
+  color: white;
+  max-width: min(450px, 94vw);
+  margin: auto;
+  border: 1px solid #ffffff32;
+  border-radius: 22px;
+  padding: 24px;
+  text-align: left;
+}
+.poolRules p {
+  margin: 15px 0;
+  color: #d1e6e2;
+}
+.poolRules::backdrop {
+  background: #000a;
+}
+.pool .fourFloat {
+  background: #28665c;
+}
+@media (max-width: 790px) {
+  .four.pool {
+    padding: 6px;
+  }
+  .poolIntro {
+    display: flex;
+    flex-direction: column-reverse;
+    max-width: 415px;
+    text-align: center;
+  }
+  .poolIntro > div {
+    width: 100%;
+  }
+  .poolDemo {
+    height: min(30dvh, 54vw);
+  }
+  .poolIntro h1 {
+    margin: 7px;
+  }
+  .poolIntro p {
+    margin: 6px;
+  }
+  .poolIntro button {
+    padding: 10px 16px;
+  }
+  .pool button,
+  .pool a {
+    font-size: 13px;
+    padding: 7px 9px;
+  }
+  .poolHud {
+    gap: 5px;
+  }
+  .poolHud > div {
+    gap: 6px;
+    padding: 4px 6px;
+  }
+  .poolHud i {
+    width: 6px;
+    height: 6px;
+  }
+  .poolScene {
+    height: calc(100dvh - 243px);
+  }
+  .pool .fourOnline .poolScene {
+    height: calc(100dvh - 355px);
+  }
+  .poolControls {
+    gap: 5px;
+    max-width: 430px;
+  }
+  .poolControls label {
+    min-width: 75px;
+  }
+  .poolControls button.shoot {
+    min-width: 70px;
+    padding: 10px 14px;
+  }
+  .poolStatus {
+    font-size: 12px;
+  }
+  .pool .fourOnline {
+    display: block;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .poolIntro {
+    display: grid;
+    grid-template-columns: 42% 58%;
+    max-width: 100%;
+    text-align: left;
+  }
+  .poolIntro p,
+  .poolIntro > div > small {
+    display: none;
+  }
+  .poolIntro h1 {
+    font-size: 28px;
+  }
+  .poolIntro button {
+    margin: 4px;
+    padding: 6px 10px;
+  }
+  .poolDemo {
+    height: 75dvh;
+  }
+  .poolTable {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 210px;
+    align-content: center;
+    gap: 4px;
+  }
+  .poolScene,
+  .pool .fourOnline .poolScene {
+    height: calc(100dvh - 65px);
+    grid-area: 1/1/7/2;
+  }
+  .pool .fourOnline {
+    display: block;
+    padding: 0;
+  }
+  .poolHud {
+    gap: 2px;
+  }
+  .poolHud i {
+    display: none;
+  }
+  .poolHud > div {
+    gap: 4px;
+    padding: 3px;
+  }
+  .poolControls button,
+  .pool button,
+  .pool a {
+    padding: 4px 6px;
+    font-size: 12px;
+  }
+  .poolControls label {
+    min-width: 68px;
+  }
+  .poolControls input {
+    width: 75px;
+  }
+  .poolStatus {
+    font-size: 11px;
+  }
+  .pool .fourFloat {
+    right: auto;
+    left: 6px;
+  }
+}
+.poolDemo {
+  mask-image: radial-gradient(ellipse closest-side, #000 65%, transparent 100%);
+  border-radius: 42px;
+}
+.poolIntro > div:first-child {
+  padding-left: clamp(0px, 2vw, 26px);
+}
+.poolIntro button {
+  font-family: system-ui, sans-serif;
+}
+@media (max-width: 790px) {
+  .poolIntro > div:first-child {
+    padding: 0;
+  }
+}

@@ -12,6 +12,7 @@ const API = import.meta.env.DEV
   : import.meta.env.VITE_SOCKET_URL || 'https://game-server-1-sxiw.onrender.com';
 
 const GAME_META = {
+  pool: { title: '8-Ball Pool', subtitle: '3D · Online · Offline · Computer', tone: 'blue', art: 'pool', path: '/pool' },
   connect4: { title: 'Connect Four', subtitle: 'Online · Offline · Computer', tone: 'blue', art: 'connect4', path: '/connect-four' },
   ttt: { title: 'Tic-Tac-Toe', subtitle: 'Online · Offline · Computer', tone: 'purple', art: 'ttt', path: '/tictactoe', roomPath: '/tictactoeonline' },
 };
@@ -26,6 +27,7 @@ const ago = (iso) => {
 };
 
 function GameArt({ type }) {
+  if(type==='pool')return <div className="hub-art" style={{background:'radial-gradient(ellipse at 40% 40%,#1a987f,#063c37)',display:'grid',placeItems:'center'}}><span style={{width:94,height:94,display:'grid',placeItems:'center',borderRadius:'50%',background:'radial-gradient(circle at 32% 18%,#b5bcc7,#252c39 18%,#03050b 64%,#364053)',boxShadow:'6px 15px 16px #001b1ad9',transform:'rotate(-20deg)'}}><b style={{background:'ivory',color:'#0c1324',borderRadius:'50%',font:'900 35px/46px system-ui',width:46,textAlign:'center'}}>8</b></span></div>
   if (type === 'connect4') {
     return (
       <div className="hub-art hub-art-connect4">

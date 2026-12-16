@@ -55,7 +55,7 @@ self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url)
  if(e.request.method!=='GET'||u.origin!==location.origin)return
- if(e.request.mode==='navigate'&&['/tictactoe','/tictactoelocal','/connect-four'].includes(u.pathname)){
+ if(e.request.mode==='navigate'&&['/tictactoe','/tictactoelocal','/connect-four','/pool'].includes(u.pathname)){
   e.respondWith(fetch(e.request).catch(()=>caches.match('/index.html')))
  }else if(files.includes(u.pathname)){
   e.respondWith(caches.match(u.pathname).then(r=>r||fetch(e.request)))

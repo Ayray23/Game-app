@@ -30,7 +30,7 @@ function Listen({ user }) {
         boxShadow: '0 4px 30px #0008',
       }}
     >
-      <b>A friend invited you to {code.game==='connect4'?'Connect Four':'X and O'} · {code.code}</b>
+      <b>A friend invited you to {code.game==='pool'?'8-Ball Pool':code.game==='connect4'?'Connect Four':'X and O'} · {code.code}</b>
       <div
         style={{
           display: 'flex',

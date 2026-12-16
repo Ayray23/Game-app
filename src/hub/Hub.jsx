@@ -99,7 +99,7 @@ function Workspace({ user }) {
         <Link to="/">Back to dashboard</Link>
       </aside>
       <article>
-        {invite&&<section role="status"><b>A friend invited you to {invite.game==='connect4'?'Connect Four':'X and O'} · {invite.code}</b>{' '}
+        {invite&&<section role="status"><b>A friend invited you to {invite.game==='pool'?'8-Ball Pool':invite.game==='connect4'?'Connect Four':'X and O'} · {invite.code}</b>{' '}
         <Link to={invitePath(invite.game)+invite.code}>Accept</Link>{' '}
         <button onClick={()=>setInvite(null)}>Decline</button></section>}
         <header>

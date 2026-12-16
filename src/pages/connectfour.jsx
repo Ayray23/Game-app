@@ -149,7 +149,9 @@ function Local({ solo, level }) {
     </Arena>
   );
 }
-function Online({ initial }) {
+export function Online({ initial, Table }) {
+ const kind=Table?"pool":"connect4";
+ const Surface=Table||Arena;
   const { user, profile } = useAuth();
   const [socket] = useState(() =>
     io(endpoint, { autoConnect: false, forceNew: true }),
@@ -259,7 +261,7 @@ function Online({ initial }) {
         ? crypto.randomUUID().slice(0, 6).toUpperCase()
         : room.trim(),
       name: name.trim(),
-      game: "connect4",
+      game: kind,
     });
   }
   if (!game)
@@ -309,7 +311,7 @@ function Online({ initial }) {
   const { roomId, players, currentTurn, status } = game;
   const me = players.find((p) => p.id === socket.id)?.slot;
   const mine = me === currentTurn;
-  const link = location.origin + "/connect-four?room=" + roomId;
+  const link = location.origin + (Table?"/pool?room=":"/connect-four?room=") + roomId;
   const names = [0, 1].map(
     (i) => (players[i]?.name || "Waiting…") + (i === me ? " (you)" : ""),
   );
@@ -321,7 +323,8 @@ function Online({ initial }) {
   }
   return (
     <div className="fourOnline">
-      <Arena
+      <Surface
+        strike={Table?shot=>{if(socket.connected)socket.emit('game-action',{roomId,action:'strike',payload:{...shot,round:game.round,seq:game.pool.seq}})}:undefined}
         game={game}
         names={names}
         label={
@@ -351,7 +354,7 @@ function Online({ initial }) {
           <b>Room {roomId}</b>
           {status === "waiting" && (
             <>
-              <InviteFriend roomId={roomId} game="connect4" />
+              <InviteFriend roomId={roomId} game={kind} />
               <button
                 onClick={async () => {
                   try {
@@ -372,7 +375,7 @@ function Online({ initial }) {
           <VoiceChat socket={socket} roomId={roomId} players={players} />
         )}
         {error && <small role="alert">{error}</small>}
-      </Arena>
+      </Surface>
       <button className="fourFloat" onClick={() => toggle(true)}>
         Chat · {messages.length}
       </button>

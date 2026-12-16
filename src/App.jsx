@@ -6,6 +6,7 @@ const Tictactoe = React.lazy(() => import('./pages/tictactoe'));
 const Hexafall = React.lazy(() => import('./pages/hexafall'));
 const TictactoeOnline = React.lazy(() => import('./pages/tictactoeonline'));
 const TictactoeLocal = React.lazy(() => import('./pages/tictactoelocal'));
+const Pool=React.lazy(()=>import('./pages/Pool'));
 const ConnectFour = React.lazy(() => import('./pages/connectfour'));
 const Wordquiz = React.lazy(() => import('./pages/wordquiz'));
 import AuthPage from './pages/AuthPage';
@@ -26,6 +27,7 @@ export default function App() {
       <Route path="/tictactoe" element={<Tictactoe />} />
       <Route path="/tictactoeonline" element={<TictactoeOnline />} />
       <Route path="/tictactoelocal" element={<TictactoeLocal />} />
+      <Route path="/pool" element={<Pool />} />
       <Route path="/connect-four" element={<ConnectFour />} />
       <Route path="/hexa-fall" element={<Hexafall />} />
       <Route path="/wordquiz" element={<Wordquiz />} />

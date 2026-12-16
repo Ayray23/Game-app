@@ -362,7 +362,7 @@ export function Community({ hub, run, user, tab }) {
               <br />
               {m.text}{' '}
               {m.uid !== user.uid && invitedRoom(m.text) && (
-                <Link className="primary-btn" style={{display:"inline-block",margin:"6px 0"}} to={invitePath(m.text.startsWith('Join my Connect Four')?'connect4':'ttt') + invitedRoom(m.text)}>Join game</Link>
+                <Link className="primary-btn" style={{display:"inline-block",margin:"6px 0"}} to={invitePath(m.text.startsWith('Join my 8-Ball Pool')?'pool':m.text.startsWith('Join my Connect Four')?'connect4':'ttt') + invitedRoom(m.text)}>Join game</Link>
               )}
               {m.uid === user.uid && (
                 <>
