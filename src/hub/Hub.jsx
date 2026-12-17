@@ -26,6 +26,12 @@ function Workspace({ user }) {
   const [unread, setUnread] = useState(0);
   useEffect(() => {
     if (hub.status !== 'Connected') return;
+    hub.call('profile:get').catch(() => {
+      // Profile provisioning is retried when the player opens their profile.
+    });
+  }, [hub.status, hub.call]);
+  useEffect(() => {
+    if (hub.status !== 'Connected') return;
     let revision = 0;
     const refresh = async () => {
       const current = ++revision;
