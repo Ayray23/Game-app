@@ -64,7 +64,7 @@ export default function Players({ hub, run }) {
             <div className="party-player-avatar" aria-hidden="true">{player.handle?.slice(0, 1)?.toUpperCase() || '🎮'}</div>
             <div className="party-player-info">
               <strong>{player.handle}</strong>
-              <span className={player.online ? 'party-player-online' : 'party-player-offline'}>{player.online ? '● Online now' : '○ Offline'}</span>
+              <span className={player.presenceVisible ? (player.online ? 'party-player-online' : 'party-player-offline') : 'party-player-offline'}>{!player.presenceVisible ? '◌ Presence hidden' : player.online ? '● Online now' : '○ Offline'}</span>
             </div>
             <button type="button" disabled={sent.includes(player.uid)} onClick={() => request(player.uid)}>{sent.includes(player.uid) ? 'Request sent ✓' : 'Add friend'}</button>
           </article>
