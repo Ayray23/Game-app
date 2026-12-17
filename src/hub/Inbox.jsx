@@ -47,8 +47,6 @@ export default function Inbox({ hub, user }) {
     }
   }
 
-  const rewardNotice = items.some((item) => item.type === 'reward' && item.ref === 'welcome-100');
-
   return (
     <>
       <h1>In-game inbox</h1>
