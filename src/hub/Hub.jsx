@@ -9,12 +9,13 @@ import Voice from './Voice';
 import Rooms from './Rooms';
 import { Profile, Community } from './Community';
 import Leaderboard from './Leaderboard';
+import Inbox from './Inbox';
 import './hub.css';
 function Workspace({ user }) {
   const [searchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab');
   const hub = useHub(user),
-    [tab, setTab] = useState(['Messages', 'Friends', 'Leaderboard'].includes(requestedTab) ? requestedTab : 'Lobby'),
+    [tab, setTab] = useState(['Messages', 'Friends', 'Inbox', 'Leaderboard'].includes(requestedTab) ? requestedTab : 'Lobby'),
     [games, setGames] = useState([]),
     [health, setHealth] = useState(null);
   const [invite,setInvite]=useState(null);
@@ -90,6 +91,7 @@ function Workspace({ user }) {
             'Friends',
             'Messages',
             'Notifications',
+            'Inbox',
             'Leaderboard',
             'Profile',
             ...(hub.admin ? ['Administration'] : []),
@@ -149,6 +151,7 @@ function Workspace({ user }) {
             </div>
             <Voice hub={hub} run={run} />
             {tab === 'Lobby' && <Rooms hub={hub} user={user} run={run} />}
+            {tab === 'Inbox' && <Inbox hub={hub} user={user} />}
             {['Friends', 'Messages', 'Notifications'].includes(tab) && (
               <Community hub={hub} user={user} run={run} tab={tab} />
             )}
