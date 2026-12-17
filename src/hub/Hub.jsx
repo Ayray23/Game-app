@@ -10,12 +10,13 @@ import Rooms from './Rooms';
 import { Profile, Community } from './Community';
 import Leaderboard from './Leaderboard';
 import Inbox from './Inbox';
+import Players from './Players';
 import './hub.css';
 function Workspace({ user }) {
   const [searchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab');
   const hub = useHub(user),
-    [tab, setTab] = useState(['Messages', 'Friends', 'Inbox', 'Leaderboard'].includes(requestedTab) ? requestedTab : 'Lobby'),
+    [tab, setTab] = useState(['Messages', 'Friends', 'Players', 'Inbox', 'Leaderboard'].includes(requestedTab) ? requestedTab : 'Lobby'),
     [games, setGames] = useState([]),
     [health, setHealth] = useState(null);
   const [invite,setInvite]=useState(null);
@@ -88,6 +89,7 @@ function Workspace({ user }) {
           {[
             'Lobby',
             'Library',
+            'Players',
             'Friends',
             'Messages',
             'Notifications',
@@ -148,10 +150,20 @@ function Workspace({ user }) {
           <>
             <div hidden={tab !== 'Lobby'}>
               <Matchmaking hub={hub} run={run} />
+              <section className="party-welcome">
+                <p className="party-eyebrow">PLAY TOGETHER</p>
+                <h1>Find your fun crew!</h1>
+                <p>Meet players, make friends and jump into a game.</p>
+                <div className="party-actions">
+                  <button className="party-big-button party-players-button" onClick={() => setTab('Players')}>🌟 Find Players</button>
+                  <button className="party-big-button party-friends-button" onClick={() => setTab('Friends')}>💛 My Friends</button>
+                </div>
+              </section>
             </div>
             <Voice hub={hub} run={run} />
             {tab === 'Lobby' && <Rooms hub={hub} user={user} run={run} />}
             {tab === 'Inbox' && <Inbox hub={hub} user={user} />}
+            {tab === 'Players' && <Players hub={hub} run={run} />}
             {['Friends', 'Messages', 'Notifications'].includes(tab) && (
               <Community hub={hub} user={user} run={run} tab={tab} />
             )}
