@@ -1,6 +1,6 @@
 import { invitePath } from './xoInvite';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useHub } from './useHub';
 import Matchmaking from './Matchmaking';
@@ -8,10 +8,13 @@ import Admin from './Admin';
 import Voice from './Voice';
 import Rooms from './Rooms';
 import { Profile, Community } from './Community';
+import Leaderboard from './Leaderboard';
 import './hub.css';
 function Workspace({ user }) {
+  const [searchParams] = useSearchParams();
+  const requestedTab = searchParams.get('tab');
   const hub = useHub(user),
-    [tab, setTab] = useState('Lobby'),
+    [tab, setTab] = useState(['Messages', 'Friends', 'Leaderboard'].includes(requestedTab) ? requestedTab : 'Lobby'),
     [games, setGames] = useState([]),
     [health, setHealth] = useState(null);
   const [invite,setInvite]=useState(null);
@@ -81,6 +84,7 @@ function Workspace({ user }) {
             'Friends',
             'Messages',
             'Notifications',
+            'Leaderboard',
             'Profile',
             ...(hub.admin ? ['Administration'] : []),
           ].map((item) => (
@@ -142,6 +146,7 @@ function Workspace({ user }) {
             {['Friends', 'Messages', 'Notifications'].includes(tab) && (
               <Community hub={hub} user={user} run={run} tab={tab} />
             )}
+            {tab === 'Leaderboard' && <Leaderboard hub={hub} run={run} />}
             {tab === 'Profile' && <Profile hub={hub} run={run} />}
             {tab === 'Library' && (
               <>
