@@ -5,12 +5,17 @@ export default function Players({ hub, run }) {
   const [query, setQuery] = useState('');
   const [sent, setSent] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   const refresh = useCallback(async (term = '') => {
     setLoading(true);
     try {
+      setLoadError('');
       const rows = await hub.call('social:discover', { query: term.trim() });
       setPlayers(Array.isArray(rows) ? rows : []);
+    } catch (error) {
+      setLoadError(error?.message || 'Could not load players. Please try again.');
+      throw error;
     } finally {
       setLoading(false);
     }
@@ -21,7 +26,9 @@ export default function Players({ hub, run }) {
     const load = async () => {
       try {
         const rows = await hub.call('social:discover', { query: '' });
-        if (active) setPlayers(Array.isArray(rows) ? rows : []);
+        if (active) { setLoadError(''); setPlayers(Array.isArray(rows) ? rows : []); }
+      } catch (error) {
+        if (active) setLoadError(error?.message || 'Could not load players. Please try again.');
       } finally {
         if (active) setLoading(false);
       }
@@ -49,6 +56,7 @@ export default function Players({ hub, run }) {
         <button type="submit">Find players</button>
       </form>
       {loading && <p role="status">Looking for players…</p>}
+      {loadError && <p role="alert">{loadError} <button type="button" onClick={() => run(() => refresh(query))}>Try again</button></p>}
       {!loading && players.length === 0 && <p className="party-empty">No players found yet. Try another name or come back soon!</p>}
       <div className="party-player-grid">
         {players.map((player) => (
@@ -58,7 +66,7 @@ export default function Players({ hub, run }) {
               <strong>{player.handle}</strong>
               <span className={player.online ? 'party-player-online' : 'party-player-offline'}>{player.online ? '● Online now' : '○ Offline'}</span>
             </div>
-            <button disabled={sent.includes(player.uid)} onClick={() => request(player.uid)}>{sent.includes(player.uid) ? 'Request sent ✓' : 'Add friend'}</button>
+            <button type="button" disabled={sent.includes(player.uid)} onClick={() => request(player.uid)}>{sent.includes(player.uid) ? 'Request sent ✓' : 'Add friend'}</button>
           </article>
         ))}
       </div>
