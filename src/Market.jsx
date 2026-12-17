@@ -70,11 +70,14 @@ export function MarketProvider({ children }) {
     }
   }
   useEffect(() => {
-    const refresh = () => {
-      if (user && !lock.current)
-        run(location.pathname === "/store" ? "view" : "summary").catch(
-          () => {},
-        );
+    const refresh = async () => {
+      if (!user || lock.current) return;
+      try {
+        await run(location.pathname === "/store" ? "view" : "summary");
+        await run("welcome:sync");
+      } catch {
+        // The wallet remains usable if inbox provisioning is temporarily unavailable.
+      }
     };
     refresh();
     window.addEventListener("online", refresh);
@@ -306,9 +309,7 @@ export default function Market() {
               >
                 {!w.canClaim
                   ? "Bonus claimed today"
-                  : !w.claimed
-                    ? "Claim 150 welcome coins"
-                    : "Claim " + (premium ? 40 : 20) + " daily coins"}
+                  : "Claim " + (premium ? 40 : 20) + " daily coins"}
               </button>
             )
           )}
