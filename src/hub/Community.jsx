@@ -139,6 +139,10 @@ export function Community({ hub, run, user, tab }) {
   const [target, select] = useState(''),
     [messages, setMessages] = useState([]),
     [draft, setDraft] = useState('');
+  const [searching, setSearching] = useState(false);
+  const [searchMessage, setSearchMessage] = useState('');
+  const [searchError, setSearchError] = useState('');
+  const [sendingTo, setSendingTo] = useState('');
   useEffect(() => {
     let active = true,
       revision = 0;
@@ -219,11 +223,30 @@ export function Community({ hub, run, user, tab }) {
       {tab === 'Friends' && (
         <section>
           <form
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
-              run(async () =>
-                setResults(await hub.call('social:search', { query })),
-              );
+              const term = query.trim();
+              if (!term) {
+                setSearchError('Enter a username to search.');
+                setSearchMessage('');
+                setResults([]);
+                return;
+              }
+              setSearching(true);
+              setSearchError('');
+              setSearchMessage('');
+              setResults([]);
+              try {
+                const matches = await hub.call('social:search', { query: term });
+                setResults(Array.isArray(matches) ? matches : []);
+                setSearchMessage(matches?.length
+                  ? `Found ${matches.length} player${matches.length === 1 ? '' : 's'}.`
+                  : `No players found for “${term}”. Check the spelling or try another username.`);
+              } catch (error) {
+                setSearchError(error?.message || 'Search failed. Check your connection and try again.');
+              } finally {
+                setSearching(false);
+              }
             }}
           >
             <label>
@@ -231,18 +254,36 @@ export function Community({ hub, run, user, tab }) {
               <input
                 required
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                maxLength={24}
+                autoComplete="off"
+                placeholder="Enter a player's username"
+                onChange={(e) => { setQuery(e.target.value); setSearchMessage(''); setSearchError(''); }}
               />
             </label>
-            <button>Search</button>
+            <button type="submit" disabled={searching}>{searching ? 'Searching…' : 'Search players'}</button>
           </form>
+          {searching && <p role="status" aria-live="polite">Searching GameHub players…</p>}
+          {searchError && <p role="alert">{searchError}</p>}
+          {!searching && searchMessage && <p role="status" aria-live="polite">{searchMessage}</p>}
           {results.map((p) => (
             <div className="party-row" key={p.uid}>
-              {p.handle}
-              <button onClick={() => change(p.uid, 'request')}>
-                Send request
+              <b>{p.handle}</b>
+              <button disabled={sendingTo === p.uid} onClick={async () => {
+                setSendingTo(p.uid);
+                setSearchError('');
+                setSearchMessage('');
+                try {
+                  await hub.call('social:change', { target: p.uid, verb: 'request' });
+                  setSearchMessage(`Friend request sent to ${p.handle}.`);
+                  setResults((current) => current.filter((person) => person.uid !== p.uid));
+                } catch (error) {
+                  setSearchError(error?.message || 'Could not send the friend request. Please try again.');
+                } finally {
+                  setSendingTo('');
+                }
+              }}>
+                {sendingTo === p.uid ? 'Sending…' : 'Add friend'}
               </button>
-              <button onClick={() => change(p.uid, 'block')}>Block</button>
             </div>
           ))}
         </section>
