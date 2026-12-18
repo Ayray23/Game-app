@@ -3,6 +3,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { db, loadFirebaseModule } from '../firebase';
+import { useHub } from '../hub/useHub';
+import Players from '../hub/Players';
+import { Community } from '../hub/Community';
 
 async function loadFirestore() {
   return loadFirebaseModule('firebase/firestore');
@@ -88,6 +91,47 @@ function Modal({ title, onClose, children, wide = false }) {
         {children}
       </section>
     </div>
+  );
+}
+
+function SocialModal({ initialTab, onClose, user }) {
+  const hub = useHub(user);
+  const [tab, setTab] = useState(initialTab || 'Players');
+  const [actionError, setActionError] = useState('');
+  const run = useCallback(async (action) => {
+    try {
+      setActionError('');
+      await action();
+    } catch (error) {
+      setActionError(error?.message || 'Something went wrong. Please try again.');
+    }
+  }, []);
+
+  return (
+    <Modal title="Play with people" onClose={onClose} wide>
+      <div className="social-modal-tabs" role="tablist" aria-label="Community">
+        {['Players', 'Friends', 'Messages', 'Notifications'].map((item) => (
+          <button
+            type="button"
+            key={item}
+            role="tab"
+            aria-selected={tab === item}
+            className={tab === item ? 'active' : ''}
+            onClick={() => setTab(item)}
+          >
+            {item}
+          </button>
+        ))}
+      </div>
+      {hub.status !== 'Connected' ? (
+        <p role="status">{hub.status === 'Connecting' ? 'Connecting to GameHub…' : 'Connection interrupted. Please try again in a moment.'}</p>
+      ) : (
+        <div className="social-modal-content">
+          {tab === 'Players' ? <Players hub={hub} run={run} /> : <Community hub={hub} user={user} run={run} tab={tab} />}
+        </div>
+      )}
+      {(actionError || hub.error) && <p role="alert">{actionError || hub.error}</p>}
+    </Modal>
   );
 }
 
@@ -427,6 +471,7 @@ export default function Mainmenu() {
   const [name, setName] = useState(() => localStorage.getItem('gamehub_name') || '');
   const [error, setError] = useState('');
   const [profileOpen, setProfileOpen] = useState(false);
+  const [socialTab, setSocialTab] = useState(() => new URLSearchParams(window.location.search).get('social') || '');
 
   const load = useCallback(async () => {
     try {
@@ -486,7 +531,7 @@ export default function Mainmenu() {
             </div>
           </div>
 
-          <nav className="hub-nav"><Link to="/hub"><span>♧</span>Party lobby</Link>
+          <nav className="hub-nav">
             <a className="active" href="#home">
               <span>⌂</span>Home
             </a>
@@ -497,6 +542,9 @@ export default function Mainmenu() {
             <button onClick={() => setModal('rooms')}>
               <span>♧</span>Rooms
             </button>
+            {user && <button onClick={() => setSocialTab('Players')}><span>♙</span>Find Players</button>}
+            {user && <button onClick={() => setSocialTab('Friends')}><span>♡</span>Friends</button>}
+            {user && <button onClick={() => setSocialTab('Messages')}><span>✉</span>Messages</button>}
             <button onClick={() => setModal('leaderboard')}>
               <span>♜</span>Leaderboard
             </button>
@@ -593,7 +641,7 @@ export default function Mainmenu() {
             <span>GameHub</span>
             <div>
               <a href="#home">Home</a>
-              <Link to="/hub">Party lobby</Link><a href="#games">Games</a>
+              <button onClick={() => setSocialTab('Players')}>Community</button><a href="#games">Games</a>
               <button onClick={() => setModal('rooms')}>Rooms</button>
             </div>
             <small>{user ? 'Signed in' : 'Guest mode'}</small>
@@ -608,6 +656,7 @@ export default function Mainmenu() {
         </div>
       )}
 
+      {socialTab && user && <SocialModal initialTab={socialTab} user={user} onClose={() => { setSocialTab(''); navigate('/'); }} />}
       {modal === 'rooms' && (
         <RoomsModal rooms={rooms} onClose={() => setModal(null)} onJoin={joinRoom} name={name} setName={rememberName} />
       )}
