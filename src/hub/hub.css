@@ -160,3 +160,23 @@
     padding-top: 0.75rem;
   }
 }
+
+.party-inbox-reward {
+  border-color: #8064bd !important;
+  background:
+    radial-gradient(ellipse at top right, #7050a655, transparent 60%),
+    #211b38 !important;
+}
+.party-inbox-reward > small {
+  color: #e6caff;
+  letter-spacing: 0.09em;
+  font-weight: 700;
+}
+.party-inbox-reward h2 {
+  margin: 0.55rem 0;
+}
+.party-inbox-reward button {
+  background: #8a62c8;
+  border-color: #b08be8;
+  font-weight: 700;
+}

@@ -1,6 +1,6 @@
 import { invitePath } from './xoInvite';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useHub } from './useHub';
 import Matchmaking from './Matchmaking';
@@ -8,10 +8,14 @@ import Admin from './Admin';
 import Voice from './Voice';
 import Rooms from './Rooms';
 import { Profile, Community } from './Community';
+import Leaderboard from './Leaderboard';
+import Inbox from './Inbox';
 import './hub.css';
 function Workspace({ user }) {
+  const [searchParams] = useSearchParams();
+  const requestedTab = searchParams.get('tab');
   const hub = useHub(user),
-    [tab, setTab] = useState('Lobby'),
+    [tab, setTab] = useState(['Messages', 'Friends', 'Inbox', 'Leaderboard'].includes(requestedTab) ? requestedTab : 'Lobby'),
     [games, setGames] = useState([]),
     [health, setHealth] = useState(null);
   const [invite,setInvite]=useState(null);
@@ -21,6 +25,12 @@ function Workspace({ user }) {
     return ()=>hub.socket?.off('xo:invite',incoming);
   },[hub.socket]);
   const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    if (hub.status !== 'Connected') return;
+    hub.call('profile:get').catch(() => {
+      // Profile provisioning is retried when the player opens their profile.
+    });
+  }, [hub.status, hub.call]);
   useEffect(() => {
     if (hub.status !== 'Connected') return;
     let revision = 0;
@@ -81,6 +91,8 @@ function Workspace({ user }) {
             'Friends',
             'Messages',
             'Notifications',
+            'Inbox',
+            'Leaderboard',
             'Profile',
             ...(hub.admin ? ['Administration'] : []),
           ].map((item) => (
@@ -139,9 +151,11 @@ function Workspace({ user }) {
             </div>
             <Voice hub={hub} run={run} />
             {tab === 'Lobby' && <Rooms hub={hub} user={user} run={run} />}
+            {tab === 'Inbox' && <Inbox hub={hub} user={user} />}
             {['Friends', 'Messages', 'Notifications'].includes(tab) && (
               <Community hub={hub} user={user} run={run} tab={tab} />
             )}
+            {tab === 'Leaderboard' && <Leaderboard hub={hub} run={run} />}
             {tab === 'Profile' && <Profile hub={hub} run={run} />}
             {tab === 'Library' && (
               <>
