@@ -93,7 +93,7 @@ export function Profile({ hub, run }) {
               checked={profile.showPresence}
               onChange={(e) => change('showPresence', e.target.checked)}
             />{' '}
-            Show status to friends
+            Show when I am online
           </label>
           <button>Save profile</button>
           <span role="status">{saved}</span>
