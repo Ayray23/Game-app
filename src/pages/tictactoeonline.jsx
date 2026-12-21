@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import React, { useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 import { getNetworkProfile } from '../lib/networkProfile';
+import { createReliableMoveSender } from '../lib/reliableMove';
 import { useNavigate } from 'react-router-dom';
 import { sounds } from '../lib/audio';
 import VoiceChat from '../component/VoiceChat';
@@ -77,7 +78,8 @@ export default function TictactoeOnline() {
     [round, setRound] = useState(1),
     [error, setError] = useState(''),
     [messages, setMessages] = useState([]),
-    [message, setMessage] = useState('');
+    [message, setMessage] = useState(''),
+    [moveStatus, setMoveStatus] = useState('');
   const [open, setOpen] = useState(false),
     [unread, setUnread] = useState(0);
   const initial = new URLSearchParams(location.search).get('rules');
@@ -121,9 +123,22 @@ export default function TictactoeOnline() {
     };
   }, [open]);
   const chatRef = useRef(null),
-    symbolRef = useRef(null);
+    symbolRef = useRef(null),
+    moveSender = useRef(null);
 
   useEffect(() => {
+    let active = true;
+    moveSender.current = createReliableMoveSender(socket, {
+      timeoutMs: getNetworkProfile().requestTimeoutMs,
+      onStatus: ({ state, detail }) => {
+        if (!active) return;
+        if (state === 'confirmed') setMoveStatus('');
+        else if (state === 'rejected') {
+          setMoveStatus('');
+          setError(detail === 'NOT_IN_ROOM' ? 'Your room session ended. Please rejoin.' : 'That move was not accepted. The board has been refreshed.');
+        } else setMoveStatus(state === 'sending' ? 'Sending move…' : 'Move saved. Reconnecting…');
+      },
+    });
     const onCreated = ({ roomId: id, symbol: assigned }) => {
       setRoomId(id);
       symbolRef.current = assigned;
@@ -237,7 +252,6 @@ export default function TictactoeOnline() {
     };
     socket.on('watch-state', watched);
     socket.on('watch-ended', ended);
-    let active = true;
     socket.on('roomCreated', onCreated);
     socket.on('roomJoined', onJoined);
     socket.on('game-state', onState);
@@ -268,6 +282,8 @@ export default function TictactoeOnline() {
       socket.off('seatExpired', expired);
       socket.off('roomHistory', setMessages);
       active = false;
+      moveSender.current?.dispose();
+      moveSender.current = null;
       socket.off('connect', rewatch);
       socket.off('watch-state', watched);
       socket.off('watch-ended', ended);
@@ -298,7 +314,7 @@ export default function TictactoeOnline() {
   const enterName = displayName.trim().slice(0, 20),
     meSlot = players.findIndex((p) => p.id === socket.id),
     myTurn =
-      phase === 'game' && turn === symbol && !winner && !board.every(Boolean);
+      phase === 'game' && turn === symbol && !winner && !board.every(Boolean) && !moveStatus;
   const createRoom = () => {
     if (!enterName) return setError('Enter your name first.');
     setError('');
@@ -324,7 +340,7 @@ export default function TictactoeOnline() {
     if (!myTurn) return;
     if (read('sound', true)) sounds.move();
     if (read('vibrate', false)) navigator.vibrate?.(18);
-    socket.emit('make-move', { roomId, index, action, from });
+    moveSender.current?.send('make-move', { roomId, index, action, from });
   };
   const sendMessage = (e) => {
     e.preventDefault();
@@ -534,6 +550,7 @@ export default function TictactoeOnline() {
               disabled={!myTurn}
             />
             <VoiceChat socket={socket} roomId={roomId} players={players} />
+            {moveStatus && <div className="status" role="status">{moveStatus}</div>}
             {error && <div className="error-box">{error}</div>}
           </GameHUD>
         </section>
