@@ -6,6 +6,7 @@ import InviteFriend from '../hub/InviteFriend';
 import { useAuth } from '../context/AuthContext';
 import React, { useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
+import { getNetworkProfile } from '../lib/networkProfile';
 import { useNavigate } from 'react-router-dom';
 import { sounds } from '../lib/audio';
 import VoiceChat from '../component/VoiceChat';
@@ -16,7 +17,7 @@ const SOCKET_URL = import.meta.env.DEV
   ? 'http://localhost:5000'
   : import.meta.env.VITE_SOCKET_URL ||
     'https://game-server-1-sxiw.onrender.com';
-const socket = io(SOCKET_URL, { autoConnect: false });
+const socket = io(SOCKET_URL, { autoConnect: false, reconnectionDelay: getNetworkProfile().reconnectDelay, reconnectionDelayMax: 15000, timeout: getNetworkProfile().requestTimeoutMs });
 const makeCode = () => Math.random().toString(36).slice(2, 8).toUpperCase(),
   getQueryRoom = () =>
     new URLSearchParams(window.location.search)
