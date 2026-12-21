@@ -45,7 +45,8 @@ A player should open GameHub, understand the next action immediately, start a ga
 
 ## Phase 4 — Social engagement
 
-- [ ] Test player discovery, friend requests, accept/decline, blocking and privacy with separate real accounts.
+- [x] Add emulator integration coverage for player discovery, friend requests, accept/decline, blocking, privacy and notifications using separate authenticated test accounts.
+- [ ] Complete a live two-account test on separate real devices and networks.
 - [ ] Test invitations from home, profile and active game rooms.
 - [ ] Verify messages, unread state, notifications and presence after refresh/reconnect.
 - [ ] Keep social actions contextual and optional during gameplay.
@@ -54,7 +55,8 @@ A player should open GameHub, understand the next action immediately, start a ga
 
 ## Phase 5 — Retention and final polish
 
-- [ ] Add meaningful, understandable progression and achievements.
+- [x] Add a lightweight player level and milestone achievements in the existing profile, derived from match points and stats without new backend writes.
+- [ ] Add and validate a simple return-play goal only after player pilot feedback.
 - [ ] Make rewards transparent and avoid intrusive prompts.
 - [ ] Test returning-player flows and saved preferences.
 - [ ] Complete accessibility, performance, security and responsive checks.
