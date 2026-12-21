@@ -73,10 +73,15 @@ self.addEventListener('fetch',e=>{
  if(e.request.method!=='GET'||(!local&&!pokemonSprite))return
  if(e.request.mode==='navigate'&&routes.includes(u.pathname)){
   e.respondWith(fetch(e.request).catch(()=>caches.match('/index.html')))
- }else if(['script','style','image','font'].includes(e.request.destination)||files.includes(u.pathname)){
+ }else if(e.request.destination==='image'){
+  e.respondWith(caches.match(e.request).then(cached=>cached||fetch(e.request).then(response=>{
+   if(response.ok||response.type==='opaque')caches.open(cacheName).then(cache=>cache.put(e.request,response.clone()))
+   return response
+  })))
+ }else if(['script','style','font'].includes(e.request.destination)||files.includes(u.pathname)){
   e.respondWith(caches.match(e.request).then(cached=>{
    const update=fetch(e.request).then(response=>{
-    if(response.ok||response.type==='opaque')caches.open(cacheName).then(cache=>cache.put(e.request,response.clone()))
+    if(response.ok)caches.open(cacheName).then(cache=>cache.put(e.request,response.clone()))
     return response
    }).catch(()=>cached)
    return cached||update
