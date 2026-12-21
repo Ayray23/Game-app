@@ -340,7 +340,7 @@ export default function TictactoeOnline() {
     if (!myTurn) return;
     if (read('sound', true)) sounds.move();
     if (read('vibrate', false)) navigator.vibrate?.(18);
-    moveSender.current?.send('make-move', { roomId, index, action, from });
+    moveSender.current?.send('make-move', { roomId, index, action, from, round, ply: view?.arena?.moves || 0 });
   };
   const sendMessage = (e) => {
     e.preventDefault();
