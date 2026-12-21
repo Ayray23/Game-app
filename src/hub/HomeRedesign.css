@@ -196,3 +196,6 @@
 .gh-network-limited{background:#f2f0e7;border-color:#e4dfca;color:#77704d}
 .gh-network-limited i{background:#a99a5d}
 @media(max-width:650px){.gh-network-pill{padding:6px 7px;font-size:8px;gap:4px}.gh-account-actions{gap:5px}.gh-coins{padding:6px 8px}}
+
+.gh-network-global{position:fixed;top:12px;right:14px;z-index:10000;box-shadow:0 3px 12px #29294312;pointer-events:none}
+@media(max-width:650px){.gh-network-global{top:8px;right:8px;max-width:calc(100vw - 16px)}}
