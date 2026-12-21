@@ -411,8 +411,8 @@ export function Online({ initial, Table }) {
 export default function ConnectFour() {
   const [params, change] = useSearchParams();
   const initial = params.get("room")?.trim().toUpperCase() || "";
-  const [mode, select] = useState(""),
-    [level, pick] = useState("Standard");
+  const [mode, select] = useState(() => ["local", "solo", "computer"].includes(params.get("mode")) ? params.get("mode") : ""),
+    [level, pick] = useState(() => ["Easy", "Standard", "Expert"].includes(params.get("level")) ? params.get("level") : "Standard");
   const { loading } = useAuth();
   const view = initial ? "online" : mode;
   return (
