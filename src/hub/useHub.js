@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
+import { getNetworkProfile } from '../lib/networkProfile';
 const address =
   import.meta.env.VITE_SOCKET_URL ||
   (import.meta.env.DEV
@@ -25,9 +26,11 @@ export function useHub(user) {
   useEffect(() => {
     if (!user) return;
     let active = true;
+    const network = getNetworkProfile();
     const client = io(address.replace(/\/$/, '') + '/hub', {
       autoConnect: false,
-      reconnectionDelay: 800,
+      reconnectionDelay: network.reconnectDelay,
+      reconnectionDelayMax: network.reconnectDelayMax,
       reconnectionDelayMax: 10000,
       auth: (callback) =>
         user
@@ -44,7 +47,7 @@ export function useHub(user) {
       if (!client.connected) return;
       const start = performance.now();
       try {
-        await client.timeout(5000).emitWithAck('hub:ping', {});
+        await client.timeout(network.requestTimeoutMs).emitWithAck('hub:ping', {});
         if (active) setLatency(Math.round(performance.now() - start));
       } catch {
         if (active) setLatency(null);
@@ -97,7 +100,7 @@ export function useHub(user) {
     client.on(events.state, setRoom);
     client.on('hub:discovery', setRooms);
     client.connect();
-    const timer = setInterval(ping, 30000);
+    const timer = setInterval(ping, network.pingIntervalMs);
     return () => {
       active = false;
       clearInterval(timer);
@@ -108,7 +111,7 @@ export function useHub(user) {
   const call = useCallback(
     async (event, data = {}) => {
       if (!socket?.connected) throw new Error('Reconnect before trying again.');
-      const reply = await socket.timeout(10000).emitWithAck(event, data);
+      const reply = await socket.timeout(getNetworkProfile().requestTimeoutMs).emitWithAck(event, data);
       if (!reply.ok) throw new Error(reply.error || 'Request failed');
       return reply.value;
     },
