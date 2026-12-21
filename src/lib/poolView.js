@@ -71,7 +71,7 @@ function guide(balls, angle) {
 }
 export function view(canvas,{gold,blue}={}) {
   const network = getNetworkProfile();
-  const lowPower = network.saveData || network.tier === "constrained" ||
+  const lowPower = network.saveData || ["constrained", "limited"].includes(network.tier) ||
     (navigator.deviceMemory && navigator.deviceMemory <= 4) ||
     (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
   const gl = canvas.getContext("webgl2", { antialias: !lowPower, alpha: true });
