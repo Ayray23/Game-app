@@ -75,7 +75,7 @@ export function view(canvas,{gold,blue}={}) {
     (navigator.deviceMemory && navigator.deviceMemory <= 4) ||
     (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
   const gl = canvas.getContext("webgl2", { antialias: !lowPower, alpha: true });
-  if (!gl) return flat(canvas);
+  if (!gl) return flat(canvas, lowPower);
   const renderer = new T.WebGLRenderer({
     canvas,
     context: gl,
@@ -283,7 +283,8 @@ export function view(canvas,{gold,blue}={}) {
   const cinema = new T.PerspectiveCamera(34, 1, 0.1, 600);
   let width,
     height,
-    tilt = -1;
+    tilt = -1,
+    lastRender = 0;
   function draw({
     positions,
     angle,
@@ -296,6 +297,9 @@ export function view(canvas,{gold,blue}={}) {
     hero = null,
     zoom = 0,
   }) {
+    const now = performance.now();
+    if (lowPower && now - lastRender < 1000 / 30) return;
+    lastRender = now;
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
@@ -407,8 +411,9 @@ export function view(canvas,{gold,blue}={}) {
   };
 }
 // Lightweight overhead renderer for browsers without WebGL2.
-function flat(canvas) {
+function flat(canvas, lowPower = false) {
   const c = canvas.getContext("2d");
+  const pixelRatio = lowPower ? 1 : 2;
   let scale, vertical, w, h;
   return {
     dispose() {},
@@ -427,10 +432,10 @@ function flat(canvas) {
       h = canvas.clientHeight;
       vertical = h > w;
       scale = Math.min(w / (vertical ? 68 : 118), h / (vertical ? 118 : 68));
-      canvas.width = w * 2;
-      canvas.height = h * 2;
-      c.translate(w, h);
-      c.scale(scale * 2, scale * 2);
+      canvas.width = w * pixelRatio;
+      canvas.height = h * pixelRatio;
+      c.translate((w * pixelRatio) / 2, (h * pixelRatio) / 2);
+      c.scale(scale * pixelRatio, scale * pixelRatio);
       if (vertical) c.rotate(-Math.PI / 2);
       c.fillStyle = "#704130";
       c.fillRect(-55, -30, 110, 60);
