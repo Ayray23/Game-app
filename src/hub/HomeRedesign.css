@@ -160,3 +160,27 @@
   .gh-game-grid{gap:10px}
   .gh-game-visual{height:100px}
 }
+
+
+/* Keep the home navigation intentionally minimal; discovery lives in the page */
+.gh-topnav{display:none}
+.gh-topbar{justify-content:space-between;gap:12px}
+.gh-account-actions{gap:8px}
+.gh-coins{padding:7px 10px}
+.gh-player-name small{display:none}
+.gh-content{margin-top:24px}
+.gh-section-note{font-weight:650}
+.gh-social-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gh-text-button{border:0;background:transparent;color:#5d5b70;font-size:11px;font-weight:800;cursor:pointer;padding:8px 2px}
+.gh-text-button:hover{color:#292943}
+@media(max-width:650px){
+  .gh-topbar{width:calc(100% - 28px);min-height:66px}
+  .gh-content{width:calc(100% - 28px);margin-top:16px}
+  .gh-player-name{display:none}
+  .gh-player-button{padding:4px}
+  .gh-coins small{display:none}
+  .gh-welcome{padding:25px 22px;border-radius:20px}
+  .gh-welcome-art{display:none}
+  .gh-section-heading h2{font-size:21px}
+  .gh-social-panel,.gh-leader-panel{padding:17px}
+}
