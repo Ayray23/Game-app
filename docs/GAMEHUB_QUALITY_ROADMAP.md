@@ -7,6 +7,7 @@ A player should open GameHub, understand the next action immediately, start a ga
 ## Phase 1 — First impression and fast start
 
 - [x] Simplify the home around the game catalogue and one obvious primary action.
+- [x] Make the primary home action start a Connect Four solo match directly.
 - [x] Keep social discovery on the home without adding a second dashboard.
 - [x] Add an unobtrusive connection-quality indicator.
 - [ ] Verify first-time guest and signed-in journeys on mobile and desktop.
@@ -16,6 +17,7 @@ A player should open GameHub, understand the next action immediately, start a ga
 
 ## Phase 2 — Gameplay quality
 
+- [x] Add automated regression tests for Connect Four and Tic-Tac-Toe core rules.
 - [ ] Test every existing game from start to finish, including rematches and exit/re-entry.
 - [ ] Remove delayed, duplicate or lost input behaviour.
 - [ ] Make game feedback immediate and consistent (turn, move, score, win, draw, error).
