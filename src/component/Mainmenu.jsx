@@ -7,6 +7,8 @@ import { useHub } from '../hub/useHub';
 import Players from '../hub/Players';
 import { Community } from '../hub/Community';
 import '../hub/HomeRedesign.css';
+import NetworkStatus from '../component/NetworkStatus';
+import { getNetworkProfile } from '../lib/networkProfile';
 
 async function loadFirestore() {
   return loadFirebaseModule('firebase/firestore');
@@ -489,7 +491,8 @@ export default function Mainmenu() {
 
   useEffect(() => {
     load();
-    const t = setInterval(()=>{if(!document.hidden)load();}, 15000);
+    const refreshEvery = getNetworkProfile().tier === 'constrained' ? 60000 : getNetworkProfile().tier === 'limited' ? 30000 : 15000;
+    const t = setInterval(()=>{if(!document.hidden)load();}, refreshEvery);
     return () => clearInterval(t);
   }, [load]);
 
@@ -529,6 +532,7 @@ export default function Mainmenu() {
           <span><b>GameHub</b><small>PLAY · CONNECT · COMPETE</small></span>
         </a>
         <div className="gh-account-actions">
+          <NetworkStatus />
           <div className="gh-coins" aria-label={(wallet?.balance ?? 0) + " coins"}>
             <span>🪙</span><b>{wallet?.balance ?? 0}</b><small>COINS</small>
           </div>
