@@ -119,3 +119,44 @@
   .gh-game-card{min-height:198px;border-radius:14px}
   .gh-social-panel,.gh-leader-panel{border-radius:15px}
 }
+
+
+/* Final polish: warm hospitality, restrained colour, confident hierarchy */
+.gh-home{background:#f7f6f2;color:#292940}
+.gh-topbar{min-height:78px}
+.gh-welcome{
+  background:linear-gradient(115deg,#f2ecdc 0%,#f4f1e8 62%,#e9eee8 100%);
+  border-color:#e7e1d4;
+  box-shadow:0 5px 18px #2929430a;
+}
+.gh-welcome:after{
+  content:"";position:absolute;left:0;top:28px;bottom:28px;width:4px;
+  border-radius:0 5px 5px 0;background:#c5a75d;
+}
+.gh-welcome h1{max-width:570px;line-height:1.04}
+.gh-welcome-actions{gap:12px}
+.gh-button-dark{background:#292943;color:#fff}
+.gh-button-dark:focus-visible,.gh-game-card:focus-visible,.gh-icon-btn:focus-visible{
+  outline:3px solid #b99b56;outline-offset:3px
+}
+.gh-section{margin-top:42px}
+.gh-section-heading{margin-bottom:19px}
+.gh-game-grid{gap:15px}
+.gh-game-card{min-height:220px;padding:13px;background:#fff}
+.gh-game-visual{height:112px;filter:saturate(.66)}
+.gh-game-info b{font-size:13px;letter-spacing:-.15px}
+.gh-game-info small{font-size:10px}
+.gh-game-card:hover .gh-card-arrow{background:#292943;color:#fff}
+.gh-social-panel,.gh-leader-panel{background:#fff}
+.gh-social-panel .gh-section-heading h2,.gh-leader-panel .gh-section-heading h2{font-size:22px}
+.gh-coming{background:#efeee9}
+.gh-coming-games>span{background:#fbfaf7}
+.gh-footer{border-top:1px solid #e9e7e0}
+@media(max-width:650px){
+  .gh-topbar{min-height:66px}
+  .gh-welcome:after{top:22px;bottom:22px}
+  .gh-welcome h1{max-width:300px}
+  .gh-section{margin-top:32px}
+  .gh-game-grid{gap:10px}
+  .gh-game-visual{height:100px}
+}
