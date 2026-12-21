@@ -34,3 +34,88 @@
 @media(max-width:650px){.gh-topbar{width:calc(100% - 28px);min-height:70px;gap:8px}.gh-topnav{display:none}.gh-brand b{font-size:17px}.gh-brand-mark{width:38px;height:38px}.gh-account-actions{gap:6px}.gh-coins{padding:7px 9px}.gh-coins small{display:none}.gh-player-button{padding:4px}.gh-player-name,.gh-chevron{display:none}.gh-content{width:calc(100% - 28px);margin-top:17px}.gh-welcome{min-height:0;padding:26px 21px;border-radius:21px}.gh-welcome h1{font-size:37px;letter-spacing:-1.8px}.gh-welcome p{font-size:14px}.gh-welcome-art{position:absolute;right:-75px;bottom:-45px;opacity:.27;transform:scale(.82)}.gh-welcome-copy{max-width:100%}.gh-welcome-actions{margin-top:18px}.gh-button{min-height:40px;padding:0 13px;font-size:10px}.gh-section{margin-top:34px}.gh-section-heading h2{font-size:22px}.gh-section-note{display:none}.gh-game-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.gh-game-card{min-height:204px;padding:10px;border-radius:16px}.gh-game-visual{height:103px}.gh-community-row{grid-template-columns:1fr;margin-top:32px}.gh-social-panel,.gh-leader-panel{padding:18px}.gh-coming{align-items:flex-start;flex-direction:column;padding:19px;margin-top:30px}.gh-coming-games{width:100%}.gh-footer{flex-wrap:wrap;gap:8px}.gh-footer>div{width:100%;margin:5px 0 0;justify-content:space-between}.gh-social-foot{flex-wrap:wrap}.gh-social-foot button{margin-left:0}}
 @media(max-width:370px){.gh-welcome h1{font-size:31px}.gh-game-grid{gap:8px}.gh-game-card{min-height:190px}.gh-game-visual{height:90px}.gh-player-avatar{width:31px;height:31px}}
 @media(prefers-reduced-motion:reduce){.gh-home *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+
+/* Refined visual direction: welcoming, mature, calm and premium */
+.gh-home{
+  --ink:#24243b;--muted:#77778a;--cream:#f8f7f3;
+  background:#f8f7f3;color:#24243b;
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+.gh-topbar{border-bottom-color:#e9e7e0}
+.gh-brand-mark{background:#292943;color:#e7c879;box-shadow:none;transform:none;border-radius:12px}
+.gh-brand b{font-weight:850;letter-spacing:-.6px}
+.gh-brand small{letter-spacing:1.45px}
+.gh-coins{background:#f5f0df;border-color:#e9e1c8;color:#65562e}
+.gh-player-button{border-color:#e8e6df;box-shadow:0 1px 2px #24243b08}
+.gh-welcome{
+  background:linear-gradient(112deg,#f1ead8 0%,#f5f0e5 56%,#e9eee8 100%);
+  box-shadow:none;border:1px solid #e9e3d5;border-radius:24px;
+}
+.gh-welcome:before{background:#e8dfc8;opacity:.48}
+.gh-kicker{color:#8b7650;letter-spacing:1.65px}
+.gh-welcome h1{color:#292943;font-weight:850;letter-spacing:-2px}
+.gh-welcome p{color:#686575;font-weight:550}
+.gh-button{border-radius:10px;font-weight:750;transition:transform .18s ease,background .18s ease}
+.gh-button-dark{background:#292943;box-shadow:none}
+.gh-button-dark:hover{background:#3b3b5b}
+.gh-button-light{background:#fffdf8;color:#45445b;box-shadow:none;border:1px solid #e6dfd1}
+.gh-welcome-art{filter:saturate(.62)}
+.gh-game-piece{background:#718d82;box-shadow:0 10px 0 #587367,0 18px 28px #77715a25}
+.gh-die-two{background:#d1d9cf;color:#596b60;box-shadow:0 5px 0 #b8c3b7}
+.gh-orbit{border-color:#c7b991}
+.gh-orbit-two{border-color:#d9cba9}
+.gh-orbit i{background:#8e9eae}
+.gh-section-heading h2,.gh-coming h2{color:#292943;font-weight:850;letter-spacing:-.65px}
+.gh-section-note{color:#858493}
+.gh-game-card{
+  background:#fff;border:1px solid #e9e7e1;border-radius:16px;
+  box-shadow:0 2px 5px #24243b08;min-height:218px;padding:12px;
+}
+.gh-game-card:hover{transform:translateY(-3px);box-shadow:0 9px 22px #24243b10;border-color:#dedbd2}
+.gh-game-tag{background:#f5f4f0;color:#777486;letter-spacing:.8px;font-size:7px}
+.gh-pool,.gh-connect,.gh-ttt,.gh-hexa,.gh-word{background:#fff}
+.gh-game-visual{border-radius:12px;filter:saturate(.72)}
+.gh-pool-visual{background:radial-gradient(circle at 50% 45%,#608f82,#3d7167 78%)}
+.gh-connect-visual{background:#d8a078}
+.gh-connect-visual i{background:#eee1c9}
+.gh-connect-visual i.is-red{background:#bd7772}
+.gh-connect-visual i.is-yellow{background:#d8bd72}
+.gh-ttt-visual{background:#9992b2}
+.gh-ttt-visual i{background:#b8b2c8}
+.gh-ttt-visual i:nth-child(odd){color:#f3e8c6}
+.gh-hexa-visual{background:linear-gradient(140deg,#a9bdc5,#718e9d)}
+.gh-hexa-visual b{color:#e6d5a1}
+.gh-word-visual{background:linear-gradient(140deg,#c79aa3,#a97684)}
+.gh-word-visual i{color:#9c6674;box-shadow:0 3px 0 #d6b9bd}
+.gh-game-info b{font-weight:800;color:#303047}
+.gh-game-info small{color:#858493}
+.gh-card-arrow{background:#f4f3ef;color:#666579}
+.gh-community-row{gap:16px}
+.gh-social-panel,.gh-leader-panel{
+  border-color:#e9e7e1;border-radius:17px;box-shadow:0 2px 5px #24243b08;
+}
+.gh-online-pill{background:#edf3ed;color:#587c63}
+.gh-online-pill i{background:#7ca789}
+.gh-social-panel>p{color:#777687}
+.gh-button-outline{background:#fff;border-color:#e5e3dc;color:#46455d}
+.gh-text-button,.gh-leader-panel .gh-section-heading>button{color:#77758b}
+.gh-social-foot{border-top-color:#eeece6;color:#858493}
+.gh-social-foot button{color:#5d5c74}
+.gh-leader-row{background:#f7f6f2}
+.gh-leader-avatar{background:#e8ebf0;color:#566579}
+.gh-leader-row>strong{color:#746442}
+.gh-leader-empty b{color:#44435c}
+.gh-coming{background:#eeede8;border:1px solid #e6e4dd;border-radius:17px}
+.gh-coming p{color:#777687}
+.gh-coming-games>span{border-color:#e4e1d9;color:#57566d}
+.gh-coming-games small{color:#8d7545;background:#f3eddd}
+.gh-footer{color:#8c8997}
+.gh-footer>b{color:#3c3b53}
+.gh-footer button{color:#747184}
+@media(max-width:650px){
+  .gh-welcome{background:linear-gradient(120deg,#f1ead8,#f2efe6);border-radius:19px}
+  .gh-welcome-art{filter:saturate(.55);opacity:.2}
+  .gh-game-card{min-height:198px;border-radius:14px}
+  .gh-social-panel,.gh-leader-panel{border-radius:15px}
+}
