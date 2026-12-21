@@ -2,6 +2,7 @@ import {VIP,Gifts} from "../Market";
 import React, { useState, useEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { io } from "socket.io-client";
+import { getNetworkProfile } from "../lib/networkProfile";
 import { useAuth } from "../context/AuthContext";
 import VoiceChat from "../component/VoiceChat";
 import InviteFriend from "../hub/InviteFriend";
@@ -156,7 +157,7 @@ export function Online({ initial, Table }) {
  const Surface=Table||Arena;
   const { user, profile } = useAuth();
   const [socket] = useState(() =>
-    io(endpoint, { autoConnect: false, forceNew: true }),
+    io(endpoint, { autoConnect: false, forceNew: true, reconnectionDelay: getNetworkProfile().reconnectDelay, reconnectionDelayMax: 15000, timeout: getNetworkProfile().requestTimeoutMs }),
   );
   const [name, setName] = useState(
     profile?.username || user?.displayName || "",
