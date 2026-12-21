@@ -37,7 +37,20 @@ export default defineConfig({
       apply: 'build',
       enforce: 'post',
       generateBundle(_, bundle) {
-        const paths = Object.keys(bundle)
+        const core = new Set();
+        const visit = (file) => {
+          const item = bundle[file];
+          if (!item || core.has(file)) return;
+          core.add(file);
+          if (item.type === 'chunk') {
+            (item.imports || []).forEach(visit);
+            item.viteMetadata?.importedCss?.forEach((css) => core.add(css));
+          }
+        };
+        for (const [file, item] of Object.entries(bundle)) {
+          if (item.type === 'chunk' && item.isEntry) visit(file);
+        }
+        const paths = [...core]
           .filter((k) => /\.(js|css)$/.test(k))
           .map((k) => '/' + k);
         const version = createHash('sha256')
@@ -50,15 +63,22 @@ export default defineConfig({
           source: `
 const cacheName='xo-shell-${version}'
 const files=${JSON.stringify(paths)}
+const routes=['/','/tictactoe','/tictactoeonline','/tictactoelocal','/connect-four','/pool','/hexa-fall','/wordquiz']
 self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(['/index.html',...files]))))
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('xo-shell-')&&k!==cacheName).map(k=>caches.delete(k)))).then(()=>self.clients.claim())))
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url)
  if(e.request.method!=='GET'||u.origin!==location.origin)return
- if(e.request.mode==='navigate'&&['/','/tictactoe','/tictactoeonline','/tictactoelocal','/connect-four','/pool','/hexa-fall','/wordquiz'].includes(u.pathname)){
+ if(e.request.mode==='navigate'&&routes.includes(u.pathname)){
   e.respondWith(fetch(e.request).catch(()=>caches.match('/index.html')))
- }else if(files.includes(u.pathname)){
-  e.respondWith(caches.match(u.pathname).then(r=>r||fetch(e.request)))
+ }else if(['script','style','image','font'].includes(e.request.destination)||files.includes(u.pathname)){
+  e.respondWith(caches.match(e.request).then(cached=>{
+   const update=fetch(e.request).then(response=>{
+    if(response.ok)caches.open(cacheName).then(cache=>cache.put(e.request,response.clone()))
+    return response
+   }).catch(()=>cached)
+   return cached||update
+  }))
  }
 })
 `,
