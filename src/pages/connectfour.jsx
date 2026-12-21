@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { io } from "socket.io-client";
 import { getNetworkProfile } from "../lib/networkProfile";
+import { createReliableMoveSender } from "../lib/reliableMove";
 import { useAuth } from "../context/AuthContext";
 import VoiceChat from "../component/VoiceChat";
 import InviteFriend from "../hub/InviteFriend";
@@ -166,15 +167,28 @@ export function Online({ initial, Table }) {
   const [game, set] = useState(null),
     [error, warn] = useState(""),
     [ready, online] = useState(false),
-    [busy, wait] = useState(false);
+    [busy, wait] = useState(false),
+    [moveStatus, setMoveStatus] = useState("");
   const [messages, chat] = useState([]),
     [open, toggle] = useState(false),
     [text, type] = useState(""),
     [copied, copy] = useState("");
   const log = useRef(),
-    pending = useRef();
+    pending = useRef(),
+    moveSender = useRef(null);
   useEffect(() => {
     let live = true;
+    moveSender.current = createReliableMoveSender(socket, {
+      timeoutMs: getNetworkProfile().requestTimeoutMs,
+      onStatus: ({ state, detail }) => {
+        if (!live) return;
+        if (state === "confirmed") setMoveStatus("");
+        else if (state === "rejected") {
+          setMoveStatus("");
+          warn(detail === "NOT_IN_ROOM" ? "Your room session ended. Please rejoin." : "That move was not accepted. The board has been refreshed.");
+        } else setMoveStatus(state === "sending" ? "Sending move…" : "Move saved. Reconnecting…");
+      },
+    });
     const clear = () => {
       clearTimeout(pending.current);
       wait(false);
@@ -240,6 +254,8 @@ export function Online({ initial, Table }) {
     connect();
     return () => {
       live = false;
+      moveSender.current?.dispose();
+      moveSender.current = null;
       clearTimeout(pending.current);
       socket.io.off("reconnect_attempt", refresh);
       socket.off();
@@ -328,7 +344,7 @@ export function Online({ initial, Table }) {
   return (
     <div className="fourOnline">
       <Surface
-        strike={Table?shot=>{if(socket.connected)socket.emit('game-action',{roomId,action:'strike',payload:{...shot,round:game.round,seq:game.pool.seq}})}:undefined}
+        strike={Table?shot=>{moveSender.current?.send("game-action",{roomId,action:"strike",payload:{...shot,round:game.round,seq:game.pool.seq}})}:undefined}
         game={game}
         names={names}
         label={
@@ -340,18 +356,17 @@ export function Online({ initial, Table }) {
                 ? "Your turn"
                 : "Opponent’s turn"
         }
-        enabled={ready && mine}
+        enabled={ready && mine && !moveStatus}
         move={(col) => {
-          if (socket.connected)
-            socket.emit("game-action", {
-              roomId,
-              action: "drop",
-              payload: {
-                col,
-                round: game.round,
-                ply: game.board.filter((v) => v !== null).length,
-              },
-            });
+          moveSender.current?.send("game-action", {
+            roomId,
+            action: "drop",
+            payload: {
+              col,
+              round: game.round,
+              ply: game.board.filter((v) => v !== null).length,
+            },
+          });
         }}
       >
         <div className="fourTools">
@@ -378,6 +393,7 @@ export function Online({ initial, Table }) {
         {status !== "waiting" && ready && (
           <VoiceChat socket={socket} roomId={roomId} players={players} />
         )}
+        {moveStatus && <small role="status">{moveStatus}</small>}
         {error && <small role="alert">{error}</small>}
       </Surface>
       <button className="fourFloat" onClick={() => toggle(true)}>
