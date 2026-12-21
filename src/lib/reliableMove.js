@@ -1,0 +1,97 @@
+const makeId = () => {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+  return 'move_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 18);
+};
+
+/**
+ * Keeps a move pending until the server confirms it. After a disconnect it
+ * retries the exact same moveId, allowing the server to safely deduplicate a
+ * move whose acknowledgement was lost in transit.
+ */
+export function createReliableMoveSender(socket, { timeoutMs = 15000, onStatus = () => {} } = {}) {
+  const pending = new Map();
+  let disposed = false;
+
+  const notify = (entry, state, detail = '') => {
+    try { onStatus({ moveId: entry.id, state, detail }); } catch {}
+  };
+
+  const transmit = async (entry) => {
+    if (disposed || !pending.has(entry.id) || entry.sending) return;
+    if (!socket.connected) {
+      notify(entry, 'waiting');
+      return;
+    }
+
+    clearTimeout(entry.timer);
+    entry.sending = true;
+    entry.attempts += 1;
+    const token = ++entry.token;
+    notify(entry, 'sending');
+
+    try {
+      const reply = await socket
+        .timeout(timeoutMs)
+        .emitWithAck(entry.event, { ...entry.payload, moveId: entry.id });
+
+      if (disposed || token !== entry.token || !pending.has(entry.id)) return;
+      if (reply?.ok === true) {
+        pending.delete(entry.id);
+        clearTimeout(entry.timer);
+        notify(entry, 'confirmed', reply);
+        return;
+      }
+      if (['MOVE_REJECTED', 'NOT_IN_ROOM', 'INVALID_MOVE_ID'].includes(reply?.error)) {
+        pending.delete(entry.id);
+        clearTimeout(entry.timer);
+        notify(entry, 'rejected', reply.error);
+        return;
+      }
+      throw new Error('Move acknowledgement was incomplete');
+    } catch {
+      if (disposed || token !== entry.token || !pending.has(entry.id)) return;
+      entry.sending = false;
+      notify(entry, 'waiting');
+      if (socket.connected && entry.attempts < 3) {
+        entry.timer = setTimeout(() => transmit(entry), Math.min(1500 * entry.attempts, 4500));
+      }
+    }
+  };
+
+  const flush = () => {
+    for (const entry of pending.values()) {
+      entry.sending = false;
+      entry.token += 1;
+      clearTimeout(entry.timer);
+      void transmit(entry);
+    }
+  };
+  const disconnected = () => {
+    for (const entry of pending.values()) {
+      entry.token += 1;
+      entry.sending = false;
+      clearTimeout(entry.timer);
+      notify(entry, 'waiting');
+    }
+  };
+
+  socket.on('connect', flush);
+  socket.on('disconnect', disconnected);
+
+  return {
+    send(event, payload) {
+      const id = makeId();
+      const entry = { id, event, payload, attempts: 0, token: 0, sending: false, timer: null };
+      pending.set(id, entry);
+      void transmit(entry);
+      return id;
+    },
+    dispose() {
+      disposed = true;
+      socket.off('connect', flush);
+      socket.off('disconnect', disconnected);
+      for (const entry of pending.values()) clearTimeout(entry.timer);
+      pending.clear();
+    },
+  };
+}
