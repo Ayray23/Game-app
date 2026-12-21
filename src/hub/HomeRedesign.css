@@ -199,3 +199,22 @@
 
 .gh-network-global{position:fixed;top:12px;right:14px;z-index:10000;box-shadow:0 3px 12px #29294312;pointer-events:none}
 @media(max-width:650px){.gh-network-global{top:8px;right:8px;max-width:calc(100vw - 16px)}}
+
+
+/* Small, non-intrusive progression preview inside the existing player profile. */
+.profile-progression{margin:18px 0;padding:16px;border:1px solid var(--gh-line,#e9e5dc);border-radius:18px;background:var(--gh-surface-soft,#faf9f6);display:grid;gap:10px}
+.profile-progression-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.profile-progression-head>div{display:grid;gap:3px}
+.profile-progression-head>div>b{font-size:20px;color:var(--gh-ink,#202b3c)}
+.profile-progression-head>strong{font-size:13px;color:var(--gh-ink,#202b3c)}
+.profile-progress-track{height:8px;border-radius:999px;overflow:hidden;background:var(--gh-line,#e9e5dc)}
+.profile-progress-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#b69b61,#7e9b85);transition:width .25s ease}
+.profile-progression>small{font-size:11px;color:var(--gh-muted,#777d86)}
+.profile-milestone-list{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.profile-milestone{padding:6px 9px;border-radius:999px;font-size:10px;font-weight:750}
+.profile-milestone.unlocked{background:#e8efe8;color:#456b51}
+.profile-next-milestone{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:9px;border-top:1px solid var(--gh-line,#e9e5dc)}
+.profile-next-milestone>div{display:grid;gap:3px}
+.profile-next-milestone b{font-size:11px;color:var(--gh-ink,#202b3c)}
+.profile-next-milestone span,.profile-next-milestone small{font-size:11px;color:var(--gh-muted,#777d86)}
+@media(prefers-reduced-motion:reduce){.profile-progress-track i{transition:none}}
