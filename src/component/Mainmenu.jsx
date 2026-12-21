@@ -9,6 +9,7 @@ import { Community } from '../hub/Community';
 import '../hub/HomeRedesign.css';
 import NetworkStatus from '../component/NetworkStatus';
 import { getNetworkProfile } from '../lib/networkProfile';
+import { getProgression } from '../lib/progression';
 
 async function loadFirestore() {
   return loadFirebaseModule('firebase/firestore');
@@ -307,6 +308,7 @@ function SettingsModal({ onClose, user, profile, logout }) {
 
 function ProfileModal({ onClose, user, profile }) {
   const {avatar}=useMarket();
+  const progression = getProgression(profile || {});
   const [matches, setMatches] = useState([]);
   const [historyError,setHistoryError]=useState('');
 
@@ -356,6 +358,48 @@ function ProfileModal({ onClose, user, profile }) {
           </div>
         ))}
       </div>
+
+      <section className="profile-progression" aria-label="Player progression">
+        <div className="profile-progression-head">
+          <div>
+            <span className="eyebrow">PLAYER PROGRESSION</span>
+            <b>Level {progression.level}</b>
+          </div>
+          <strong>{progression.points} pts</strong>
+        </div>
+        <div
+          className="profile-progress-track"
+          role="progressbar"
+          aria-label="Progress to next player level"
+          aria-valuemin={0}
+          aria-valuemax={15}
+          aria-valuenow={progression.levelPoints}
+        >
+          <i style={{ width: progression.levelProgress * 100 + '%' }} />
+        </div>
+        <small>15 match points per level · {progression.pointsToNextLevel} points to Level {progression.level + 1}</small>
+        <div className="profile-milestone-list">
+          {progression.milestones.filter((item) => item.unlocked).slice(-3).map((item) => (
+            <span className="profile-milestone unlocked" key={item.id}>✓ {item.title}</span>
+          ))}
+          {progression.nextMilestone ? (
+            <div className="profile-next-milestone">
+              <div>
+                <b>Next milestone</b>
+                <span>{progression.nextMilestone.title}</span>
+              </div>
+              <small>{progression.nextMilestone.remaining} more {progression.nextMilestone.unit}</small>
+            </div>
+          ) : (
+            <div className="profile-next-milestone">
+              <div>
+                <b>All milestones reached</b>
+                <span>Keep playing to build your record.</span>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
 
       <div className="profile-history">
         <span className="eyebrow">RECENT MATCHES</span>
