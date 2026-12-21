@@ -31,7 +31,6 @@ export function useHub(user) {
       autoConnect: false,
       reconnectionDelay: network.reconnectDelay,
       reconnectionDelayMax: network.reconnectDelayMax,
-      reconnectionDelayMax: 10000,
       auth: (callback) =>
         user
           .getIdToken()
@@ -58,7 +57,7 @@ export function useHub(user) {
       setError('');
       try {
         const result = await client
-          .timeout(8000)
+          .timeout(network.requestTimeoutMs)
           .emitWithAck(events.snapshot, {});
         if (active && result.ok) {
           setRoom(result.value.room);
