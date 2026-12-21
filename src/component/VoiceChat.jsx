@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 import { createVoiceRelay } from './voiceRelay';
+import { getNetworkProfile } from '../lib/networkProfile';
 
 export default function VoiceChat({ socket, roomId, players = [] }) {
   const [mic, setMic] = useState(null);
@@ -23,11 +24,18 @@ export default function VoiceChat({ socket, roomId, players = [] }) {
     const send = data => socket.emit('voice-signal', { roomId, targetId: peerId, data });
     const startRelay = async () => {
       if (relayStarting || disposed) return;
+      const profile = getNetworkProfile();
+      if (!profile.voiceRelayAllowed) {
+        send({ type: 'relay-unavailable' });
+        setConnected(false);
+        setError('Voice is limited on this connection. Your game will continue normally.');
+        return;
+      }
       relayStarting = true;
       clearTimeout(relayTimer);
       if (audio) audio.pause();
       send({ type: 'relay' });
-      if (!await socket.timeout(8000).emitWithAck('voice-relay-join', { roomId, targetId: peerId })) throw Error('Room changed');
+      if (!await socket.timeout(profile.requestTimeoutMs).emitWithAck('voice-relay-join', { roomId, targetId: peerId })) throw Error('Room changed');
       if (disposed) return;
       const transport = await createVoiceRelay(context.current, mic, frame => {
         if (!disposed && socket.connected) socket.volatile.emit('voice-frame', {roomId,targetId:peerId,frame});
@@ -36,7 +44,7 @@ export default function VoiceChat({ socket, roomId, players = [] }) {
       else relay = transport;
     };
     const scheduleRelay = () => {
-      if (!relayTimer && !relayStarting) relayTimer = setTimeout(() => {
+      if (getNetworkProfile().voiceRelayAllowed && !relayTimer && !relayStarting) relayTimer = setTimeout(() => {
         if (pc?.connectionState !== 'connected') startRelay().catch(failed);
       }, 5000);
     };
@@ -54,7 +62,13 @@ export default function VoiceChat({ socket, roomId, players = [] }) {
         if (data.type === 'ready' && pc) send({ type: 'ready-ack' });
         await offer();
       } else if (data.type === 'relay') {
-        await startRelay();
+        if (!getNetworkProfile().voiceRelayAllowed) {
+          send({ type: 'relay-unavailable' });
+          setError('Voice is limited on this connection. Your game will continue normally.');
+        } else await startRelay();
+      } else if (data.type === 'relay-unavailable') {
+        setConnected(false);
+        setError('Voice could not use a low-data connection. The game is still playable.');
       } else if (data.type === 'off') {
         setRevision(n => n + 1);
       } else if (data.type === 'ice') {
@@ -82,11 +96,20 @@ export default function VoiceChat({ socket, roomId, players = [] }) {
     socket.on('voice-frame', receiveFrame);
     socket.on('voice-signal', onSignal);
     async function startPeer() {
-      const reply = await socket.timeout(8000).emitWithAck('voice-ice', { roomId });
+      const profile = getNetworkProfile();
+      const reply = await socket.timeout(profile.requestTimeoutMs).emitWithAck('voice-ice', { roomId });
       if (disposed) return;
       if (!Array.isArray(reply?.servers)) throw Error('Voice configuration unavailable');
       pc = new RTCPeerConnection({ iceServers: reply.servers });
-      mic.getTracks().forEach(track => pc.addTrack(track, mic));
+      mic.getTracks().forEach(track => {
+        const sender = pc.addTrack(track, mic);
+        if (track.kind === 'audio' && sender.setParameters) {
+          const parameters = sender.getParameters();
+          parameters.encodings = parameters.encodings?.length ? parameters.encodings : [{}];
+          parameters.encodings[0].maxBitrate = profile.audioBitrate;
+          sender.setParameters(parameters).catch(() => {});
+        }
+      });
       audio = new Audio();
       audio.autoplay = true;
       pc.ontrack = event => {
@@ -101,7 +124,10 @@ export default function VoiceChat({ socket, roomId, players = [] }) {
         if (relayStarting) return;
         setConnected(pc.connectionState === 'connected');
         if (pc.connectionState === 'connected') setError('');
-        if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') startRelay().catch(failed);
+        if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
+          if (getNetworkProfile().voiceRelayAllowed) startRelay().catch(failed);
+          else setError('Voice paused on this connection to keep gameplay responsive.');
+        }
       };
       send({ type: 'ready' });
       await offer();
@@ -127,7 +153,7 @@ export default function VoiceChat({ socket, roomId, players = [] }) {
     try {
       context.current ??= new AudioContext({sampleRate:16000});
       await context.current.resume();
-      const stream = await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+      const stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:{ideal:1},sampleRate:{ideal:16000}},video:false});
       if (generation.current === attempt) { setMuted(false); setMic(stream); }
       else stream.getTracks().forEach(track => track.stop());
     } catch { setError('Microphone permission was denied or unavailable.'); }
