@@ -528,11 +528,6 @@ export default function Mainmenu() {
           <span className="gh-brand-mark">G</span>
           <span><b>GameHub</b><small>PLAY · CONNECT · COMPETE</small></span>
         </a>
-        <nav className="gh-topnav" aria-label="Main navigation">
-          <a href="#gh-games">Games</a>
-          <a href="#gh-social">Play with people</a>
-          <button type="button" onClick={() => setModal('leaderboard')}>Leaderboard</button>
-        </nav>
         <div className="gh-account-actions">
           <div className="gh-coins" aria-label={(wallet?.balance ?? 0) + " coins"}>
             <span>🪙</span><b>{wallet?.balance ?? 0}</b><small>COINS</small>
@@ -606,9 +601,10 @@ export default function Mainmenu() {
             </div>
             <p>Bring your friends, meet new players and make your next match a good one.</p>
             <div className="gh-social-actions">
-              <button className="gh-button gh-button-dark" type="button" onClick={() => setModal('rooms')}>Join a room <span>→</span></button>
-              {user ? <button className="gh-button gh-button-outline" type="button" onClick={() => setSocialTab('Players')}>Find players</button> : <Link className="gh-button gh-button-outline" to="/login">Sign in to find players</Link>}
-              {user && <button className="gh-text-button" type="button" onClick={() => setSocialTab('Friends')}>Friends & messages ↗</button>}
+              {user
+                ? <button className="gh-button gh-button-dark" type="button" onClick={() => setSocialTab('Players')}>Play with friends <span>→</span></button>
+                : <Link className="gh-button gh-button-dark" to="/login">Play with friends <span>→</span></Link>}
+              <button className="gh-button gh-button-outline" type="button" onClick={() => setModal('rooms')}>Join a room</button>
             </div>
             <div className="gh-social-foot"><span>🎮</span><span>Room codes make it easy to play together.</span><button type="button" onClick={() => setModal('rooms')}>See live rooms ({hub.activeRooms ?? rooms.length})</button></div>
           </article>
@@ -625,7 +621,7 @@ export default function Mainmenu() {
         </section>
 
         {error && <div className="gh-live-error" role="status">{error}<button type="button" onClick={() => setError('')} aria-label="Dismiss">×</button></div>}
-        <footer className="gh-footer"><b>GameHub</b><span>Play fair. Be kind. 💛</span><div><button type="button" onClick={() => setModal('settings')}>Settings</button><button type="button" onClick={() => setModal('leaderboard')}>Leaderboard</button><button type="button" onClick={() => user ? setSocialTab('Players') : navigate('/login')}>Community</button></div></footer>
+        <footer className="gh-footer"><b>GameHub</b><span>Play fair. Be kind.</span><div><button type="button" onClick={() => setModal('settings')}>Settings</button></div></footer>
       </div>
 
       {socialTab && user && <SocialModal initialTab={socialTab} user={user} onClose={() => { setSocialTab(''); navigate('/'); }} />}
