@@ -552,7 +552,7 @@ export default function Mainmenu() {
             <h1>{user ? 'Hey, ' + displayName + '!' : 'Welcome to GameHub!'}</h1>
             <p>What do you want to play today?</p>
             <div className="gh-welcome-actions">
-              <button className="gh-button gh-button-dark" type="button" onClick={() => openGame('/connect-four')}>Play Connect Four <span>→</span></button>
+              <button className="gh-button gh-button-dark" type="button" onClick={() => openGame('/connect-four?mode=solo&level=Standard')}>Quick play Connect Four <span>→</span></button>
               <button className="gh-button gh-button-light" type="button" onClick={() => openGame(['/pool', '/connect-four', '/tictactoe', '/hexa-fall', '/wordquiz'][Math.floor(Math.random() * 5)])}>Surprise me ✨</button>
             </div>
           </div>
