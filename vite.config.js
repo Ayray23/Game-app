@@ -68,13 +68,15 @@ self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('xo-shell-')&&k!==cacheName).map(k=>caches.delete(k)))).then(()=>self.clients.claim())))
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url)
- if(e.request.method!=='GET'||u.origin!==location.origin)return
+ const local=u.origin===location.origin
+ const pokemonSprite=u.origin==='https://raw.githubusercontent.com'&&u.pathname.startsWith('/PokeAPI/sprites/master/sprites/pokemon/')
+ if(e.request.method!=='GET'||(!local&&!pokemonSprite))return
  if(e.request.mode==='navigate'&&routes.includes(u.pathname)){
   e.respondWith(fetch(e.request).catch(()=>caches.match('/index.html')))
  }else if(['script','style','image','font'].includes(e.request.destination)||files.includes(u.pathname)){
   e.respondWith(caches.match(e.request).then(cached=>{
    const update=fetch(e.request).then(response=>{
-    if(response.ok)caches.open(cacheName).then(cache=>cache.put(e.request,response.clone()))
+    if(response.ok||response.type==='opaque')caches.open(cacheName).then(cache=>cache.put(e.request,response.clone()))
     return response
    }).catch(()=>cached)
    return cached||update
