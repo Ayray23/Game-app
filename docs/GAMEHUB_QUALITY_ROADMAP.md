@@ -34,8 +34,10 @@ A player should open GameHub, understand the next action immediately, start a ga
 - [x] Apply adaptive socket retry settings to the existing online X and O and Connect Four/Pool socket client.
 - [x] Bound voice bitrate and prevent the raw PCM relay fallback on detected weak/data-saver connections.
 - [x] Expand cached app-shell routes for supported solo game entry points.
-- [ ] Add acknowledged, idempotent game actions and duplicate protection where missing.
-- [ ] Reconcile pending actions and request a fresh authoritative snapshot after reconnect.
+- [x] Add acknowledged, idempotent game actions with per-seat duplicate protection for online X and O, Connect Four and Pool.
+- [x] Queue unresolved moves and retry the same move ID after reconnect; server returns the original acknowledgement for duplicates.
+- [x] Include a room-state version and send an authoritative snapshot when a stale move is rejected.
+- [ ] Test disconnect/reconnect during an accepted move on real devices and verify the move appears exactly once.
 - [ ] Test host migration, reconnect windows, room cleanup and interrupted submissions.
 - [ ] Verify TURN-backed voice across carrier NATs before promising dependable voice on mobile networks.
 
