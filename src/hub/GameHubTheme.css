@@ -1,0 +1,73 @@
+/* GameHub shared product language — one calm, consistent shell across every game */
+:root{
+  --gh-page:#f7f6f2;
+  --gh-surface:#ffffff;
+  --gh-ink:#292943;
+  --gh-muted:#777887;
+  --gh-line:#e8e6df;
+  --gh-accent:#b99b56;
+  --gh-accent-soft:#f1ecdf;
+  --gh-primary:#292943;
+  --gh-primary-hover:#3a3a5b;
+  --gh-success:#43866a;
+  --gh-danger:#b85e5e;
+}
+html,body{background:var(--gh-page);color:var(--gh-ink)}
+.game-shell{
+  min-height:100vh;padding:clamp(12px,2.5vw,28px);
+  background:var(--gh-page);
+  color:var(--gh-ink);
+}
+.game-shell:before{display:none}
+.hub-card,.setup-card,.game-card,.chat-card{
+  color:var(--gh-ink);background:var(--gh-surface);
+  border:1px solid var(--gh-line);border-radius:22px;
+  box-shadow:0 8px 28px rgba(41,41,67,.055);
+  backdrop-filter:none;
+}
+.hub-card,.setup-card{padding:clamp(18px,3vw,32px)}
+.setup-card{width:min(560px,100%)}
+.game-card{padding:clamp(12px,2vw,20px)}
+h1,h2,h3{color:var(--gh-ink)}
+.muted{color:var(--gh-muted)}
+.eyebrow{color:#8b7545;letter-spacing:.13em}
+.back-link{color:#5e604f;text-decoration:none}
+.back-link:hover{color:var(--gh-ink)}
+.primary-btn,.secondary-btn{
+  min-height:42px;border-radius:12px;padding:10px 16px;
+  font-weight:750;box-shadow:none;transition:background .18s,border-color .18s,transform .18s;
+}
+.primary-btn{background:var(--gh-primary);color:#fff;border:1px solid var(--gh-primary)}
+.primary-btn:hover{background:var(--gh-primary-hover);filter:none;transform:translateY(-1px)}
+.secondary-btn{background:#f4f3ef;color:var(--gh-ink);border:1px solid var(--gh-line)}
+.secondary-btn:hover{background:#ebe9e2;border-color:#d8d4c8;filter:none;transform:translateY(-1px)}
+.primary-btn:disabled,.secondary-btn:disabled{opacity:.48}
+.setup-card input,.chat-form input,.setup-card select,.game-shell input:not([type=checkbox]),.game-shell select{
+  background:#fff;color:var(--gh-ink);border:1px solid #deddd6;border-radius:12px;
+  padding:12px 14px;outline:none;
+}
+.setup-card input:focus,.chat-form input:focus,.game-shell input:focus,.game-shell select:focus{
+  border-color:#b99b56;box-shadow:0 0 0 3px rgba(185,155,86,.14)
+}
+.error-box{background:#fbefed;border:1px solid #efd5d1;color:#9a4944}
+.online-layout{gap:16px}
+.topbar{gap:12px}
+.room-code{color:#777887}
+.room-code strong{color:var(--gh-ink)}
+.players .player{background:#f8f8f5;border-color:var(--gh-line);color:#6e7080}
+.players .player.active{background:#f1ecdf;border-color:#cbb987;color:var(--gh-ink);box-shadow:none}
+.status{color:var(--gh-ink)}
+.score-chip{background:#f7f6f2;border-color:var(--gh-line);color:#6e7080}
+.score-chip strong{color:var(--gh-ink)}
+.round-chip{background:#f1ecdf;border-color:#e5dcc5;color:#78643c}
+.status-box,.move-panel,.dice-panel,.ludo-scoreboard{
+  color:var(--gh-ink);background:#faf9f6;border-color:var(--gh-line)
+}
+.token-button{background:#fff;color:var(--gh-ink);border-color:var(--gh-line)}
+.token-button.is-move{border-color:#b99b56;box-shadow:0 0 0 2px rgba(185,155,86,.12)}
+@media(max-width:760px){
+  .game-shell{padding:10px}
+  .hub-card,.setup-card,.game-card,.chat-card{border-radius:17px}
+  .hub-card,.setup-card{padding:16px}
+  .online-layout{grid-template-columns:minmax(0,1fr)}
+}
