@@ -19,7 +19,8 @@ A player should open GameHub, understand the next action immediately, start a ga
 - [ ] Test every existing game from start to finish, including rematches and exit/re-entry.
 - [ ] Remove delayed, duplicate or lost input behaviour.
 - [ ] Make game feedback immediate and consistent (turn, move, score, win, draw, error).
-- [ ] Reduce unnecessary animation and expensive rendering on low-end devices.
+- [x] Reduce expensive Pool rendering work and pixel density on low-end/data-saving devices.
+- [x] Remove HexaFall's multi-request PokeAPI startup dependency; load lightweight sprites lazily and keep an emoji fallback.
 - [ ] Preserve solo/local play when the multiplayer service is unavailable.
 
 **Exit criteria:** all currently published games complete repeatable end-to-end test runs on low-end Android and desktop.
