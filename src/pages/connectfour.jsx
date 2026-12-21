@@ -258,7 +258,7 @@ export function Online({ initial, Table }) {
     pending.current = setTimeout(() => {
       wait(false);
       warn("Room request timed out. Try again.");
-    }, 12000);
+    }, getNetworkProfile().requestTimeoutMs);
     socket.emit(create ? "createRoom" : "joinRoom", {
       roomId: create
         ? crypto.randomUUID().slice(0, 6).toUpperCase()
