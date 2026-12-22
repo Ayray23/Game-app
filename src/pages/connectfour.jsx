@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { io } from "socket.io-client";
 import { getNetworkProfile } from "../lib/networkProfile";
 import { createReliableMoveSender } from "../lib/reliableMove";
+import { saveSeat, loadSeat, clearSeat, tokenAuth } from "../lib/seatSession";
 import { useAuth } from "../context/AuthContext";
 import VoiceChat from "../component/VoiceChat";
 import InviteFriend from "../hub/InviteFriend";
@@ -186,16 +187,20 @@ export function Online({ initial, Table }) {
         else if (state === "rejected") {
           setMoveStatus("");
           warn(detail === "NOT_IN_ROOM" ? "Your room session ended. Please rejoin." : "That move was not accepted. The board has been refreshed.");
-        } else setMoveStatus(state === "sending" ? "Sending move…" : "Move saved. Reconnecting…");
+        } else setMoveStatus(state === "sending" ? "Sending move…" : "Waiting for the server to confirm your move…");
       },
     });
     const clear = () => {
       clearTimeout(pending.current);
       wait(false);
     };
+    let session;
     const exit = (reason) => {
       clear();
-      delete socket.auth.seat;
+      if (session) session.seat = undefined;
+      clearSeat(kind);
+      moveSender.current?.clear();
+      setMoveStatus("");
       set(null);
       chat([]);
       type("");
@@ -211,10 +216,18 @@ export function Online({ initial, Table }) {
     socket.on("disconnect", () => {
       online(false);
       clear();
-      if (!socket.auth.seat) exit("Connection lost. Rejoin the room.");
+      if (!session?.seat) exit("Connection lost. Rejoin the room.");
     });
+    let joinedRoom = initial;
+    const onRoom = ({ roomId }) => {
+      joinedRoom = roomId;
+      if (session?.seat) saveSeat(kind, session.seat, roomId);
+    };
+    socket.on("roomCreated", onRoom);
+    socket.on("roomJoined", onRoom);
     socket.on("seatKey", (key) => {
-      socket.auth.seat = key;
+      if (session) session.seat = key;
+      saveSeat(kind, key, joinedRoom);
     });
     socket.on("seatExpired", () => exit("Room expired. Please rejoin."));
     socket.on("game-state", (g) => {
@@ -230,38 +243,23 @@ export function Online({ initial, Table }) {
     socket.on("playerLeft", () => {
       chat([]);
       type("");
-      if (!socket.auth.seat) exit("Opponent left the match.");
+      if (!session?.seat) exit("Opponent left the match.");
     });
     socket.on("roomHistory", chat);
     socket.on("chat-message", (m) => chat((old) => [...old.slice(-49), m]));
-    async function refresh() {
-      try {
-        const token = await user?.getIdToken();
-        if (live) socket.auth.token = token;
-      } catch {
-        if (live) warn("Session unavailable. Sign in again.");
-      }
-    }
-    async function connect() {
-      try {
-        socket.auth = { recoverSeat: true, token: await user?.getIdToken() };
-        socket.io.on("reconnect_attempt", refresh);
-        if (live) socket.connect();
-      } catch {
-        if (live) warn("Please sign in again to play online.");
-      }
-    }
-    connect();
+    session = tokenAuth(socket, (force) => user?.getIdToken(force), loadSeat(kind, initial));
+    socket.connect();
     return () => {
       live = false;
       moveSender.current?.dispose();
       moveSender.current = null;
       clearTimeout(pending.current);
-      socket.io.off("reconnect_attempt", refresh);
+      session.dispose();
+      clearSeat(kind);
       socket.off();
       socket.disconnect();
     };
-  }, [socket, user]);
+  }, [socket, user, kind, initial]);
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [messages, open]);
@@ -427,7 +425,7 @@ export function Online({ initial, Table }) {
 export default function ConnectFour() {
   const [params, change] = useSearchParams();
   const initial = params.get("room")?.trim().toUpperCase() || "";
-  const [mode, select] = useState(() => ["local", "solo", "computer"].includes(params.get("mode")) ? params.get("mode") : ""),
+  const [mode, select] = useState(() => ["local", "solo", "computer"].includes(params.get("mode")) ? params.get("mode") : loadSeat("connect4") ? "online" : ""),
     [level, pick] = useState(() => ["Easy", "Standard", "Expert"].includes(params.get("level")) ? params.get("level") : "Standard");
   const { loading } = useAuth();
   const view = initial ? "online" : mode;

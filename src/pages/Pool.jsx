@@ -3,6 +3,7 @@ import { useCue } from "./useCue";
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Online } from "./connectfour";
+import { loadSeat } from "../lib/seatSession";
 import {
   pockets,
   rack,
@@ -446,7 +447,7 @@ function Local({ cpu }) {
 const demo = rack();
 export default function Pool() {
   const [params, change] = useSearchParams(),
-    [mode, select] = useState(""),
+    [mode, select] = useState(() => (loadSeat("pool") ? "online" : "")),
     rules = useRef();
   const initial = params.get("room")?.trim().toUpperCase() || "",
     active = initial ? "online" : mode;

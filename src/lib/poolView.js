@@ -75,7 +75,7 @@ export function view(canvas,{gold,blue}={}) {
     (navigator.deviceMemory && navigator.deviceMemory <= 4) ||
     (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
   const gl = canvas.getContext("webgl2", { antialias: !lowPower, alpha: true });
-  if (!gl) return flat(canvas, lowPower);
+  if (!gl) return flat(canvas, lowPower, { gold, blue });
   const renderer = new T.WebGLRenderer({
     canvas,
     context: gl,
@@ -411,7 +411,7 @@ export function view(canvas,{gold,blue}={}) {
   };
 }
 // Lightweight overhead renderer for browsers without WebGL2.
-function flat(canvas, lowPower = false) {
+function flat(canvas, lowPower = false, { gold, blue } = {}) {
   const c = canvas.getContext("2d");
   const pixelRatio = lowPower ? 1 : 2;
   let scale, vertical, w, h;

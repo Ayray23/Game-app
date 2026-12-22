@@ -13,7 +13,7 @@ export function createReliableMoveSender(socket, { timeoutMs = 15000, onStatus =
   let disposed = false;
 
   const notify = (entry, state, detail = '') => {
-    try { onStatus({ moveId: entry.id, state, detail }); } catch {}
+    try { onStatus({ moveId: entry.id, state, detail }); } catch { /* UI errors must not stop retries */ }
   };
 
   const transmit = async (entry) => {
@@ -52,7 +52,8 @@ export function createReliableMoveSender(socket, { timeoutMs = 15000, onStatus =
       if (disposed || token !== entry.token || !pending.has(entry.id)) return;
       entry.sending = false;
       notify(entry, 'waiting');
-      if (socket.connected && entry.attempts < 3) {
+      // Never strand a pending move: the server deduplicates by moveId.
+      if (socket.connected) {
         entry.timer = setTimeout(() => transmit(entry), Math.min(1500 * entry.attempts, 4500));
       }
     }
@@ -85,6 +86,11 @@ export function createReliableMoveSender(socket, { timeoutMs = 15000, onStatus =
       pending.set(id, entry);
       void transmit(entry);
       return id;
+    },
+    /** Forget pending moves once the seat they belong to is gone. */
+    clear() {
+      for (const entry of pending.values()) { entry.token += 1; clearTimeout(entry.timer); }
+      pending.clear();
     },
     dispose() {
       disposed = true;

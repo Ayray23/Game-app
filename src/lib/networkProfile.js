@@ -22,7 +22,8 @@ export function getNetworkProfile() {
     tier,
     label: tier === 'offline' ? 'Offline' : tier === 'constrained' ? (info.effectiveType === 'slow-2g' ? 'Very slow network' : '2G · Low data') : tier === 'limited' ? '3G · Low data mode' : 'Online',
     // Do not use the uncompressed Socket.IO PCM voice relay on weak links.
-    voiceRelayAllowed: info.online && tier === 'good' && !info.saveData,
+    // Safari and Firefox do not report network quality ('unknown'); allow voice there.
+    voiceRelayAllowed: info.online && (tier === 'good' || tier === 'unknown') && !info.saveData,
     audioBitrate: tier === 'constrained' ? 12000 : tier === 'limited' ? 18000 : 28000,
     requestTimeoutMs: tier === 'constrained' ? 25000 : tier === 'limited' ? 18000 : 12000,
     reconnectDelay: tier === 'constrained' ? 2500 : tier === 'limited' ? 1500 : 800,

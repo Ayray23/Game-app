@@ -34,3 +34,19 @@ test('all current milestones have a clear completed state', () => {
   assert.equal(value.nextMilestone, null);
   assert.equal(value.unlockedCount, value.milestones.length);
 });
+
+test('every milestone unlocks exactly at its threshold, not one before', () => {
+  for (const item of getProgression().milestones) {
+    const at = (value) => getProgression({ [item.metric]: value }).milestones.find((m) => m.id === item.id).unlocked;
+    assert.equal(at(item.target - 1), false, item.id);
+    assert.equal(at(item.target), true, item.id);
+  }
+});
+
+test('missing or damaged statistics fall back to zero', () => {
+  for (const bad of [undefined, null, '', 'abc', NaN, -4]) {
+    const value = getProgression({ points: bad, wins: bad, totalGames: bad });
+    assert.equal(value.level, 1);
+    assert.equal(value.unlockedCount, 0);
+  }
+});

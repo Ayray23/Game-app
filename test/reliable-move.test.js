@@ -32,7 +32,7 @@ class FakeSocket {
   }
 }
 
-const tick = () => new Promise((resolve) => setImmediate(resolve));
+const tick = () => new Promise((resolve) => globalThis.setImmediate(resolve));
 
 test('a move waits offline and is sent after the socket reconnects', async () => {
   const socket = new FakeSocket();
@@ -82,5 +82,20 @@ test('a server rejection is surfaced and is not retried', async () => {
 
   assert.equal(socket.calls.length, 1);
   assert.ok(statuses.includes('rejected'));
+  sender.dispose();
+});
+
+test('a move is still retried after several lost acknowledgements while connected', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const socket = new FakeSocket();
+  socket.connected = true;
+  for (let i = 0; i < 4; i += 1) socket.replies.push({ then: (_, reject) => reject(new Error('lost')) });
+  const statuses = [];
+  const sender = createReliableMoveSender(socket, { onStatus: (value) => statuses.push(value.state) });
+  sender.send('make-move', { roomId: 'ROOM4', index: 2 });
+  for (let i = 0; i < 6; i += 1) { await tick(); t.mock.timers.tick(5000); }
+  await tick();
+  assert.equal(socket.calls.length, 5);
+  assert.equal(statuses.at(-1), 'confirmed');
   sender.dispose();
 });

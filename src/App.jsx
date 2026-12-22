@@ -2,7 +2,7 @@ import Market,{MarketProvider} from "./Market";
 import XoAlerts from "./hub/XoAlerts";
 import "./hub/GameHubTheme.css";
 import React from 'react';
-import { Link, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, Route, Routes } from 'react-router-dom';
 import Mainmenu from './component/Mainmenu';
 import NetworkStatus from './component/NetworkStatus';
 const Tictactoe = React.lazy(() => import('./pages/tictactoe'));
@@ -13,7 +13,7 @@ const Pool=React.lazy(()=>import('./pages/Pool'));
 const ConnectFour = React.lazy(() => import('./pages/connectfour'));
 const Wordquiz = React.lazy(() => import('./pages/wordquiz'));
 import AuthPage from './pages/AuthPage';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthProvider } from './context/AuthContext';
 
 const GameHost = React.lazy(()=>import('./hub/GameHost'));
 const Hub = React.lazy(() => import('./hub/Hub'));
