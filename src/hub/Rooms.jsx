@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { events } from './useHub';
+import { createRequestIds } from '../lib/requestIds';
+const chatIds = createRequestIds();
 export default function Rooms({ hub, user, run }) {
   const { room, rooms, call } = hub;
   const [name, setName] = useState(''),
@@ -83,7 +85,9 @@ export default function Rooms({ hub, user, run }) {
             onSubmit={(e) => {
               e.preventDefault();
               run(async () => {
-                await call(events.chat, { text: message });
+                const key = room.id + ':' + message;
+                await call(events.chat, { text: message, requestId: chatIds.for(key) });
+                chatIds.done(key);
                 setMessage('');
               });
             }}

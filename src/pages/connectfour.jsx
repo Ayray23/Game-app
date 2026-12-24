@@ -4,7 +4,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import { io } from "socket.io-client";
 import { getNetworkProfile } from "../lib/networkProfile";
 import { createReliableMoveSender } from "../lib/reliableMove";
-import { saveSeat, loadSeat, clearSeat, tokenAuth } from "../lib/seatSession";
+import { createMatchSession, findSeat, moveStore } from "../lib/seatSession";
+import { SeatNotice, HoldNotice } from "../component/MatchNotices";
 import { useAuth } from "../context/AuthContext";
 import VoiceChat from "../component/VoiceChat";
 import InviteFriend from "../hub/InviteFriend";
@@ -89,7 +90,7 @@ function saved(key) {
       a.every((n) => Number.isSafeInteger(n) && n >= 0)
     )
       return a;
-  } catch {}
+  } catch { /* optional feature unavailable */ }
   return [0, 0];
 }
 function Local({ solo, level }) {
@@ -169,7 +170,9 @@ export function Online({ initial, Table }) {
     [error, warn] = useState(""),
     [ready, online] = useState(false),
     [busy, wait] = useState(false),
-    [moveStatus, setMoveStatus] = useState("");
+    [moveStatus, setMoveStatus] = useState(""),
+    [seatNotice, setSeatNotice] = useState(null);
+  const session = useRef(null);
   const [messages, chat] = useState([]),
     [open, toggle] = useState(false),
     [text, type] = useState(""),
@@ -181,6 +184,8 @@ export function Online({ initial, Table }) {
     let live = true;
     moveSender.current = createReliableMoveSender(socket, {
       timeoutMs: getNetworkProfile().requestTimeoutMs,
+      store: moveStore(kind),
+      joinEvents: ["roomCreated", "roomJoined"],
       onStatus: ({ state, detail }) => {
         if (!live) return;
         if (state === "confirmed") setMoveStatus("");
@@ -194,12 +199,21 @@ export function Online({ initial, Table }) {
       clearTimeout(pending.current);
       wait(false);
     };
-    let session;
+    const seat = createMatchSession(socket, {
+      kind,
+      wantedRoom: initial,
+      getToken: (force) => user?.getIdToken(force),
+      onNotice: (next) => {
+        if (!live) return;
+        if (next === "taken") { moveSender.current?.release(); setMoveStatus(""); }
+        setSeatNotice(next);
+      },
+    });
+    session.current = seat;
     const exit = (reason) => {
       clear();
-      if (session) session.seat = undefined;
-      clearSeat(kind);
-      moveSender.current?.clear();
+      seat.leave();
+      if (moveSender.current?.clear()) reason += " Your last move could not be delivered.";
       setMoveStatus("");
       set(null);
       chat([]);
@@ -216,18 +230,7 @@ export function Online({ initial, Table }) {
     socket.on("disconnect", () => {
       online(false);
       clear();
-      if (!session?.seat) exit("Connection lost. Rejoin the room.");
-    });
-    let joinedRoom = initial;
-    const onRoom = ({ roomId }) => {
-      joinedRoom = roomId;
-      if (session?.seat) saveSeat(kind, session.seat, roomId);
-    };
-    socket.on("roomCreated", onRoom);
-    socket.on("roomJoined", onRoom);
-    socket.on("seatKey", (key) => {
-      if (session) session.seat = key;
-      saveSeat(kind, key, joinedRoom);
+      if (!seat.hasSeat()) exit("Connection lost. Rejoin the room.");
     });
     socket.on("seatExpired", () => exit("Room expired. Please rejoin."));
     socket.on("game-state", (g) => {
@@ -243,19 +246,20 @@ export function Online({ initial, Table }) {
     socket.on("playerLeft", () => {
       chat([]);
       type("");
-      if (!session?.seat) exit("Opponent left the match.");
+      if (!seat.hasSeat()) exit("Opponent left the match.");
     });
     socket.on("roomHistory", chat);
     socket.on("chat-message", (m) => chat((old) => [...old.slice(-49), m]));
-    session = tokenAuth(socket, (force) => user?.getIdToken(force), loadSeat(kind, initial));
     socket.connect();
     return () => {
       live = false;
+      moveSender.current?.clear();
       moveSender.current?.dispose();
       moveSender.current = null;
       clearTimeout(pending.current);
-      session.dispose();
-      clearSeat(kind);
+      // Leaving on purpose frees the seat; a refresh or closure never runs this.
+      seat.leave();
+      seat.dispose();
       socket.off();
       socket.disconnect();
     };
@@ -321,6 +325,7 @@ export function Online({ initial, Table }) {
           />
         </label>
         <button disabled={!ready || busy}>Join room</button>
+        <SeatNotice notice={seatNotice} onTakeOver={() => session.current?.takeOver()} onFresh={() => { session.current?.startFresh(); setSeatNotice(null); }} />
         <small role="status">
           {error || (!ready ? "Connecting…" : busy ? "Opening room…" : "")}
         </small>
@@ -391,6 +396,8 @@ export function Online({ initial, Table }) {
         {status !== "waiting" && ready && (
           <VoiceChat socket={socket} roomId={roomId} players={players} />
         )}
+        <SeatNotice notice={seatNotice} onTakeOver={() => session.current?.takeOver()} onFresh={() => { session.current?.startFresh(); setSeatNotice(null); }} />
+        <HoldNotice ms={players.find((p) => p.id !== socket.id)?.awayMs ?? null} />
         {moveStatus && <small role="status">{moveStatus}</small>}
         {error && <small role="alert">{error}</small>}
       </Surface>
@@ -425,7 +432,7 @@ export function Online({ initial, Table }) {
 export default function ConnectFour() {
   const [params, change] = useSearchParams();
   const initial = params.get("room")?.trim().toUpperCase() || "";
-  const [mode, select] = useState(() => ["local", "solo", "computer"].includes(params.get("mode")) ? params.get("mode") : loadSeat("connect4") ? "online" : ""),
+  const [mode, select] = useState(() => ["local", "solo", "computer"].includes(params.get("mode")) ? params.get("mode") : findSeat("connect4") ? "online" : ""),
     [level, pick] = useState(() => ["Easy", "Standard", "Expert"].includes(params.get("level")) ? params.get("level") : "Standard");
   const { loading } = useAuth();
   const view = initial ? "online" : mode;

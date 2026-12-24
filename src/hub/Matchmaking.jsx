@@ -34,10 +34,14 @@ export default function Matchmaking({ hub, run }) {
                 : '?session=' + encodeURIComponent(m.id)),
           );
       };
+    // The server drops queue tickets on disconnect, so stop claiming to search.
+    const dropped = () => ended();
+    hub.socket.on('disconnect', dropped);
     hub.socket.on('match:offer', offered);
     hub.socket.on('match:end', ended);
     hub.socket.on('match:start', start);
     return () => {
+      hub.socket.off('disconnect', dropped);
       hub.socket.off('match:offer', offered);
       hub.socket.off('match:end', ended);
       hub.socket.off('match:start', start);

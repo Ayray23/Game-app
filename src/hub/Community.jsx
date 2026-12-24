@@ -2,8 +2,11 @@ import { Link } from 'react-router-dom';
 import { invitedRoom, invitePath } from './xoInvite';
 import React, { useState, useEffect, useRef } from 'react';
 import Groups from './Groups';
+import { createRequestIds } from '../lib/requestIds';
 import { sendEmailVerification } from 'firebase/auth';
 import { useAuth } from '../context/AuthContext';
+
+const messageIds = createRequestIds();
 
 const defaults = { handle: '', photo: '', discoverable: true, showPresence: true, status: 'available' };
 
@@ -193,7 +196,7 @@ export function Community({ hub, run, user, tab }) {
             {m.uid !== user.uid && invitedRoom(m.text) && <Link className="primary-btn" style={{ display: 'inline-block', margin: '6px 0' }} to={invitePath(m.text.startsWith('Join my 8-Ball Pool') ? 'pool' : m.text.startsWith('Join my Connect Four') ? 'connect4' : 'ttt') + invitedRoom(m.text)}>Join game</Link>}
             {m.uid === user.uid && <><small>{m.read ? 'Read' : 'Sent'}</small>{' '}<button onClick={() => run(() => hub.call('dm:delete', { target, id: m.id }))}>Delete</button></>}
           </p>)}
-          <form onSubmit={(e) => { e.preventDefault(); run(async () => { await hub.call('dm:send', { target, text: draft, requestId: crypto.randomUUID() }); setDraft(''); }); }}>
+          <form onSubmit={(e) => { e.preventDefault(); run(async () => { const key = target + ':' + draft; await hub.call('dm:send', { target, text: draft, requestId: messageIds.for(key) }); messageIds.done(key); setDraft(''); }); }}>
             {typing && <small role="status">Typing…</small>}
             <label>Message<input required maxLength={1000} value={draft} onChange={(e) => { setDraft(e.target.value); if (Date.now() - lastType.current > 2000) { lastType.current = Date.now(); run(() => hub.call('dm:typing', { target })); } }} /></label>
             <button>Send</button>
