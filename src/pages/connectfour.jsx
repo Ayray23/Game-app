@@ -2,6 +2,10 @@ import {VIP,Gifts} from "../Market";
 import React, { useState, useEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { io } from "socket.io-client";
+import { getNetworkProfile } from "../lib/networkProfile";
+import { createReliableMoveSender } from "../lib/reliableMove";
+import { createMatchSession, findSeat, moveStore } from "../lib/seatSession";
+import { SeatNotice, HoldNotice } from "../component/MatchNotices";
 import { useAuth } from "../context/AuthContext";
 import VoiceChat from "../component/VoiceChat";
 import InviteFriend from "../hub/InviteFriend";
@@ -86,7 +90,7 @@ function saved(key) {
       a.every((n) => Number.isSafeInteger(n) && n >= 0)
     )
       return a;
-  } catch {}
+  } catch { /* optional feature unavailable */ }
   return [0, 0];
 }
 function Local({ solo, level }) {
@@ -156,7 +160,7 @@ export function Online({ initial, Table }) {
  const Surface=Table||Arena;
   const { user, profile } = useAuth();
   const [socket] = useState(() =>
-    io(endpoint, { autoConnect: false, forceNew: true }),
+    io(endpoint, { autoConnect: false, forceNew: true, reconnectionDelay: getNetworkProfile().reconnectDelay, reconnectionDelayMax: 15000, timeout: getNetworkProfile().requestTimeoutMs }),
   );
   const [name, setName] = useState(
     profile?.username || user?.displayName || "",
@@ -165,22 +169,52 @@ export function Online({ initial, Table }) {
   const [game, set] = useState(null),
     [error, warn] = useState(""),
     [ready, online] = useState(false),
-    [busy, wait] = useState(false);
+    [busy, wait] = useState(false),
+    [moveStatus, setMoveStatus] = useState(""),
+    [seatNotice, setSeatNotice] = useState(null);
+  const session = useRef(null);
   const [messages, chat] = useState([]),
     [open, toggle] = useState(false),
     [text, type] = useState(""),
     [copied, copy] = useState("");
   const log = useRef(),
-    pending = useRef();
+    pending = useRef(),
+    moveSender = useRef(null);
   useEffect(() => {
     let live = true;
+    moveSender.current = createReliableMoveSender(socket, {
+      timeoutMs: getNetworkProfile().requestTimeoutMs,
+      store: moveStore(kind),
+      joinEvents: ["roomCreated", "roomJoined"],
+      onStatus: ({ state, detail }) => {
+        if (!live) return;
+        if (state === "confirmed") setMoveStatus("");
+        else if (state === "rejected") {
+          setMoveStatus("");
+          warn(detail === "NOT_IN_ROOM" ? "Your room session ended. Please rejoin." : "That move was not accepted. The board has been refreshed.");
+        } else setMoveStatus(state === "sending" ? "Sending move…" : "Waiting for the server to confirm your move…");
+      },
+    });
     const clear = () => {
       clearTimeout(pending.current);
       wait(false);
     };
+    const seat = createMatchSession(socket, {
+      kind,
+      wantedRoom: initial,
+      getToken: (force) => user?.getIdToken(force),
+      onNotice: (next) => {
+        if (!live) return;
+        if (next === "taken") { moveSender.current?.release(); setMoveStatus(""); }
+        setSeatNotice(next);
+      },
+    });
+    session.current = seat;
     const exit = (reason) => {
       clear();
-      delete socket.auth.seat;
+      seat.leave();
+      if (moveSender.current?.clear()) reason += " Your last move could not be delivered.";
+      setMoveStatus("");
       set(null);
       chat([]);
       type("");
@@ -196,10 +230,7 @@ export function Online({ initial, Table }) {
     socket.on("disconnect", () => {
       online(false);
       clear();
-      if (!socket.auth.seat) exit("Connection lost. Rejoin the room.");
-    });
-    socket.on("seatKey", (key) => {
-      socket.auth.seat = key;
+      if (!seat.hasSeat()) exit("Connection lost. Rejoin the room.");
     });
     socket.on("seatExpired", () => exit("Room expired. Please rejoin."));
     socket.on("game-state", (g) => {
@@ -215,36 +246,24 @@ export function Online({ initial, Table }) {
     socket.on("playerLeft", () => {
       chat([]);
       type("");
-      if (!socket.auth.seat) exit("Opponent left the match.");
+      if (!seat.hasSeat()) exit("Opponent left the match.");
     });
     socket.on("roomHistory", chat);
     socket.on("chat-message", (m) => chat((old) => [...old.slice(-49), m]));
-    async function refresh() {
-      try {
-        const token = await user?.getIdToken();
-        if (live) socket.auth.token = token;
-      } catch {
-        if (live) warn("Session unavailable. Sign in again.");
-      }
-    }
-    async function connect() {
-      try {
-        socket.auth = { recoverSeat: true, token: await user?.getIdToken() };
-        socket.io.on("reconnect_attempt", refresh);
-        if (live) socket.connect();
-      } catch {
-        if (live) warn("Please sign in again to play online.");
-      }
-    }
-    connect();
+    socket.connect();
     return () => {
       live = false;
+      moveSender.current?.clear();
+      moveSender.current?.dispose();
+      moveSender.current = null;
       clearTimeout(pending.current);
-      socket.io.off("reconnect_attempt", refresh);
+      // Leaving on purpose frees the seat; a refresh or closure never runs this.
+      seat.leave();
+      seat.dispose();
       socket.off();
       socket.disconnect();
     };
-  }, [socket, user]);
+  }, [socket, user, kind, initial]);
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [messages, open]);
@@ -257,7 +276,7 @@ export function Online({ initial, Table }) {
     pending.current = setTimeout(() => {
       wait(false);
       warn("Room request timed out. Try again.");
-    }, 12000);
+    }, getNetworkProfile().requestTimeoutMs);
     socket.emit(create ? "createRoom" : "joinRoom", {
       roomId: create
         ? crypto.randomUUID().slice(0, 6).toUpperCase()
@@ -306,6 +325,7 @@ export function Online({ initial, Table }) {
           />
         </label>
         <button disabled={!ready || busy}>Join room</button>
+        <SeatNotice notice={seatNotice} onTakeOver={() => session.current?.takeOver()} onFresh={() => { session.current?.startFresh(); setSeatNotice(null); }} />
         <small role="status">
           {error || (!ready ? "Connecting…" : busy ? "Opening room…" : "")}
         </small>
@@ -327,7 +347,7 @@ export function Online({ initial, Table }) {
   return (
     <div className="fourOnline">
       <Surface
-        strike={Table?shot=>{if(socket.connected)socket.emit('game-action',{roomId,action:'strike',payload:{...shot,round:game.round,seq:game.pool.seq}})}:undefined}
+        strike={Table?shot=>{moveSender.current?.send("game-action",{roomId,action:"strike",payload:{...shot,round:game.round,seq:game.pool.seq}})}:undefined}
         game={game}
         names={names}
         label={
@@ -339,18 +359,17 @@ export function Online({ initial, Table }) {
                 ? "Your turn"
                 : "Opponent’s turn"
         }
-        enabled={ready && mine}
+        enabled={ready && mine && !moveStatus}
         move={(col) => {
-          if (socket.connected)
-            socket.emit("game-action", {
-              roomId,
-              action: "drop",
-              payload: {
-                col,
-                round: game.round,
-                ply: game.board.filter((v) => v !== null).length,
-              },
-            });
+          moveSender.current?.send("game-action", {
+            roomId,
+            action: "drop",
+            payload: {
+              col,
+              round: game.round,
+              ply: game.board.filter((v) => v !== null).length,
+            },
+          });
         }}
       >
         <div className="fourTools">
@@ -377,6 +396,9 @@ export function Online({ initial, Table }) {
         {status !== "waiting" && ready && (
           <VoiceChat socket={socket} roomId={roomId} players={players} />
         )}
+        <SeatNotice notice={seatNotice} onTakeOver={() => session.current?.takeOver()} onFresh={() => { session.current?.startFresh(); setSeatNotice(null); }} />
+        <HoldNotice ms={players.find((p) => p.id !== socket.id)?.awayMs ?? null} />
+        {moveStatus && <small role="status">{moveStatus}</small>}
         {error && <small role="alert">{error}</small>}
       </Surface>
       <button className="fourFloat" onClick={() => toggle(true)}>
@@ -410,8 +432,8 @@ export function Online({ initial, Table }) {
 export default function ConnectFour() {
   const [params, change] = useSearchParams();
   const initial = params.get("room")?.trim().toUpperCase() || "";
-  const [mode, select] = useState(""),
-    [level, pick] = useState("Standard");
+  const [mode, select] = useState(() => ["local", "solo", "computer"].includes(params.get("mode")) ? params.get("mode") : findSeat("connect4") ? "online" : ""),
+    [level, pick] = useState(() => ["Easy", "Standard", "Expert"].includes(params.get("level")) ? params.get("level") : "Standard");
   const { loading } = useAuth();
   const view = initial ? "online" : mode;
   return (

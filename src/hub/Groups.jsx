@@ -1,4 +1,7 @@
+import { createRequestIds } from '../lib/requestIds';
 import React, { useEffect, useState } from 'react';
+const messageIds = createRequestIds();
+
 export default function Groups({ hub, run, user, friends }) {
   const { socket, call } = hub;
   const [list, setList] = useState([]),
@@ -45,11 +48,9 @@ export default function Groups({ hub, run, user, friends }) {
   function send(e) {
     e.preventDefault();
     run(async () => {
-      await call('group:send', {
-        id,
-        text: draft,
-        requestId: crypto.randomUUID(),
-      });
+      const key = id + ':' + draft;
+      await call('group:send', { id, text: draft, requestId: messageIds.for(key) });
+      messageIds.done(key);
       setDraft('');
     });
   }

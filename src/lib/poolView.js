@@ -1,6 +1,7 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { R, pockets } from "./pool.mjs";
+import { getNetworkProfile } from "./networkProfile.js";
 const colors = [
   "#fff8eb",
   "#ffbc14",
@@ -69,15 +70,19 @@ function guide(balls, angle) {
   return [q, hit && hit.map((n, i) => n + (n - q[i]) * 3)];
 }
 export function view(canvas,{gold,blue}={}) {
-  const gl = canvas.getContext("webgl2", { antialias: true, alpha: true });
-  if (!gl) return flat(canvas);
+  const network = getNetworkProfile();
+  const lowPower = network.saveData || ["constrained", "limited"].includes(network.tier) ||
+    (navigator.deviceMemory && navigator.deviceMemory <= 4) ||
+    (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+  const gl = canvas.getContext("webgl2", { antialias: !lowPower, alpha: true });
+  if (!gl) return flat(canvas, lowPower, { gold, blue });
   const renderer = new T.WebGLRenderer({
     canvas,
     context: gl,
     alpha: true,
-    antialias: true,
+    antialias: !lowPower,
   });
-  renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  renderer.setPixelRatio(Math.min(lowPower ? 1 : 1.5, devicePixelRatio || 1));
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-65, 65, 38, -38, 0.1, 600);
   scene.add(new T.HemisphereLight(0xfff7ef, 0x937f89, 1.68));
@@ -103,12 +108,12 @@ export function view(canvas,{gold,blue}={}) {
   const box = (x, y, z, w, h, d, mat, r = 0.4) =>
     mesh(new RoundedBoxGeometry(w, h, d, 2, r), mat, x, y, z);
   const disk = (x, y, z, r, h, col) =>
-    mesh(new T.CylinderGeometry(r, r, h, 48), col, x, y, z);
+    mesh(new T.CylinderGeometry(r, r, h, lowPower ? 20 : 48), col, x, y, z);
   const wood = new T.MeshPhongMaterial({
-    map: texture(1024, 256, (c, w, h) => {
+    map: texture(lowPower ? 512 : 1024, lowPower ? 128 : 256, (c, w, h) => {
       c.fillStyle = "#52291f";
       c.fillRect(0, 0, w, h);
-      for (let i = 0; i < 2400; i++) {
+      for (let i = 0; i < (lowPower ? 500 : 2400); i++) {
         c.fillStyle = i % 2 ? "#f5aa6521" : "#140d181f";
         c.fillRect(
           Math.random() * w,
@@ -120,7 +125,7 @@ export function view(canvas,{gold,blue}={}) {
     }),
   });
   const felt = new T.MeshLambertMaterial({
-    map: texture(1536, 768, (c, w, h) => {
+    map: texture(lowPower ? 768 : 1536, lowPower ? 384 : 768, (c, w, h) => {
       const grad = c.createRadialGradient(
         w * 0.45,
         h * 0.48,
@@ -134,7 +139,7 @@ export function view(canvas,{gold,blue}={}) {
       grad.addColorStop(1, blue?"#07162e":"#032d2d");
       c.fillStyle = grad;
       c.fillRect(0, 0, w, h);
-      for (let i = 0; i < 220000; i++) {
+      for (let i = 0; i < (lowPower ? 30000 : 220000); i++) {
         c.fillStyle = i % 2 ? "#e0ffe411" : "#00192815";
         c.fillRect(Math.random() * w, Math.random() * h, 1.6, 1);
       }
@@ -200,7 +205,7 @@ export function view(canvas,{gold,blue}={}) {
       c.fillRect(0, 0, 128, 128);
     }),
   });
-  const sphere = new T.SphereGeometry(R, 36, 24);
+  const sphere = new T.SphereGeometry(R, lowPower ? 20 : 36, lowPower ? 14 : 24);
   const balls = Array.from({ length: 16 }, (_, i) => {
     const m = mesh(
       sphere,
@@ -278,7 +283,8 @@ export function view(canvas,{gold,blue}={}) {
   const cinema = new T.PerspectiveCamera(34, 1, 0.1, 600);
   let width,
     height,
-    tilt = -1;
+    tilt = -1,
+    lastRender = 0;
   function draw({
     positions,
     angle,
@@ -291,6 +297,9 @@ export function view(canvas,{gold,blue}={}) {
     hero = null,
     zoom = 0,
   }) {
+    const now = performance.now();
+    if (lowPower && now - lastRender < 1000 / 30) return;
+    lastRender = now;
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
@@ -402,8 +411,9 @@ export function view(canvas,{gold,blue}={}) {
   };
 }
 // Lightweight overhead renderer for browsers without WebGL2.
-function flat(canvas) {
+function flat(canvas, lowPower = false, { gold, blue } = {}) {
   const c = canvas.getContext("2d");
+  const pixelRatio = lowPower ? 1 : 2;
   let scale, vertical, w, h;
   return {
     dispose() {},
@@ -422,10 +432,10 @@ function flat(canvas) {
       h = canvas.clientHeight;
       vertical = h > w;
       scale = Math.min(w / (vertical ? 68 : 118), h / (vertical ? 118 : 68));
-      canvas.width = w * 2;
-      canvas.height = h * 2;
-      c.translate(w, h);
-      c.scale(scale * 2, scale * 2);
+      canvas.width = w * pixelRatio;
+      canvas.height = h * pixelRatio;
+      c.translate((w * pixelRatio) / 2, (h * pixelRatio) / 2);
+      c.scale(scale * pixelRatio, scale * pixelRatio);
       if (vertical) c.rotate(-Math.PI / 2);
       c.fillStyle = "#704130";
       c.fillRect(-55, -30, 110, 60);
