@@ -50,8 +50,8 @@ function draw(canvas, state) {
   ctx.fillStyle = '#fff8df'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#9db5b1'; ctx.stroke();
 }
 export default function AirHockey({ platform }) {
-  const navigate = useNavigate(), canvas = useRef(null), stateRef = useRef(fresh()), session = useRef(null), lastSent = useRef(0);
-  const [mode, setMode] = useState('menu'), [online, setOnline] = useState(false), [offer, setOffer] = useState(null);
+  const navigate = useNavigate(), canvas = useRef(null), stateRef = useRef(fresh()), session = useRef(null);
+  const [mode, setMode] = useState('menu'), [offer, setOffer] = useState(null);
   const [message, setMessage] = useState('Choose how you want to play.'), [revision, setRevision] = useState(0);
   const [snapshot, setSnapshot] = useState(null), [name, setName] = useState('');
   const uid = platform.user.uid;
@@ -66,7 +66,7 @@ export default function AirHockey({ platform }) {
   useEffect(() => {
     if (!platform.sessionId) return;
     let active = true;
-    const game = platform.openSession({ onState: (s) => { if (active) { update(s); setMode('online'); setOnline(true); } }, onEnd: () => { setMessage('Match finished.'); setMode('finished'); } });
+    const game = platform.openSession({ onState: (s) => { if (active) { update(s); setMode('online'); } }, onEnd: () => { setMessage('Match finished.'); setMode('finished'); } });
     session.current = game;
     game.ready.catch((e) => setMessage(e.message || 'Could not reconnect to match.'));
     return () => { active = false; game.dispose(); session.current = null; };
@@ -121,7 +121,7 @@ export default function AirHockey({ platform }) {
     catch (e) { setMessage(e.message || 'This offer is no longer available.'); }
   };
   const cancel = async () => { try { await platform.call('match:cancel'); } catch {} setOffer(null); setMode('menu'); setMessage('Search cancelled.'); };
-  const restart = () => { if (session.current) void session.current.exit().catch(() => {}); update(fresh()); setMode('menu'); setOnline(false); setMessage('Choose how you want to play.'); setRevision(x => x + 1); };
+  const restart = () => { if (session.current) void session.current.exit().catch(() => {}); update(fresh()); setMode('menu'); setMessage('Choose how you want to play.'); setRevision(x => x + 1); };
   return <main className="air-page">
     <header className="air-head"><Link to="/">← GameHub</Link><div><span>GAMEHUB ORIGINAL</span><h1>Air Hockey</h1></div><Link to="/hub?tab=Messages">Messages ↗</Link></header>
     <section className="air-panel">
