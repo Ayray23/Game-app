@@ -17,6 +17,7 @@ const API = import.meta.env.DEV
 
 const GAME_META = {
   pool: { title: '8-Ball Pool', subtitle: '3D · Online · Offline · Computer', tone: 'blue', art: 'pool', path: '/pool' },
+  'air-hockey': { title: 'Air Hockey', subtitle: 'Online · Computer · 2 players', tone: 'blue', art: 'air-hockey', path: '/play/air-hockey' },
   connect4: { title: 'Connect Four', subtitle: 'Online · Offline · Computer', tone: 'blue', art: 'connect4', path: '/connect-four' },
   ttt: { title: 'Tic-Tac-Toe', subtitle: 'Online · Offline · Computer', tone: 'purple', art: 'ttt', path: '/tictactoe', roomPath: '/tictactoeonline' },
 };
