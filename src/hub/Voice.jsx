@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-export default function Voice({ hub, run }) {
+export default function Voice({ hub, run, targetUid = null }) {
   const { socket, call } = hub;
   const ice = useRef([]);
   const [speakers, setSpeakers] = useState({});
@@ -10,6 +10,7 @@ export default function Voice({ hub, run }) {
     [muted, setMuted] = useState(false),
     [pending, setPending] = useState(null),
     [active, setActive] = useState(''),
+    [outgoing, setOutgoing] = useState(''),
     [busy, setBusy] = useState(false);
   useEffect(() => {
     mounted.current = true;
@@ -108,9 +109,11 @@ export default function Voice({ hub, run }) {
       accepted = ({ id }) => {
         setPending(null);
         setActive(id);
+        setOutgoing('');
       },
       ended = () => {
         setActive('');
+        setOutgoing('');
         setPending(null);
         stop();
       };
@@ -182,7 +185,7 @@ export default function Voice({ hub, run }) {
       if (previous) call('voice:talking', { speaking: false }).catch(() => {});
     };
   }, [enabled, muted, call]);
-  if (!hub.room && !pending && !active) return null;
+  if (!hub.room && !pending && !active && !targetUid) return null;
   return (
     <section>
       <h2>{active ? 'Private call' : 'Voice'}</h2>
@@ -200,6 +203,14 @@ export default function Voice({ hub, run }) {
             Decline
           </button>
         </p>
+      )}
+      {!pending && targetUid && !active && !outgoing && !enabled && (
+        <button disabled={busy} onClick={() => run(async () => setOutgoing(await call('call:start', { target: targetUid })))}>
+          {busy ? 'Starting call…' : 'Call opponent'}
+        </button>
+      )}
+      {outgoing && !active && (
+        <p role="status">Calling opponent… <button onClick={() => run(() => call('call:end', { id: outgoing }))}>Cancel call</button></p>
       )}
       {!pending &&
         (!enabled ? (
