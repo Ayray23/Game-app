@@ -32,6 +32,7 @@ const ago = (iso) => {
 };
 
 function GameArt({ type }) {
+  if (type === 'air-hockey') return <div className="hub-art" style={{background:'radial-gradient(ellipse at 50% 45%,#17665e,#082b35)',display:'grid',placeItems:'center',position:'relative',overflow:'hidden'}}><div style={{width:'78%',height:'68%',border:'3px solid #a8eee0',borderRadius:12,display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 12px',boxSizing:'border-box'}}><i style={{width:28,height:28,borderRadius:'50%',background:'#61b8ff',boxShadow:'0 4px 12px #0008'}}/><b style={{width:14,height:14,borderRadius:'50%',background:'#fff8df',boxShadow:'0 0 12px #fff'}}/><i style={{width:28,height:28,borderRadius:'50%',background:'#f97362',boxShadow:'0 4px 12px #0008'}}/></div><span style={{position:'absolute',height:'68%',borderLeft:'2px dashed #a8eee088'}}/></div>;
   if(type==='pool')return <div className="hub-art" style={{background:'radial-gradient(ellipse at 40% 40%,#1a987f,#063c37)',display:'grid',placeItems:'center'}}><span style={{width:94,height:94,display:'grid',placeItems:'center',borderRadius:'50%',background:'radial-gradient(circle at 32% 18%,#b5bcc7,#252c39 18%,#03050b 64%,#364053)',boxShadow:'6px 15px 16px #001b1ad9',transform:'rotate(-20deg)'}}><b style={{background:'ivory',color:'#0c1324',borderRadius:'50%',font:'900 35px/46px system-ui',width:46,textAlign:'center'}}>8</b></span></div>
   if (type === 'connect4') {
     return (
