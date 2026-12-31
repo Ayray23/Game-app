@@ -100,7 +100,7 @@ export default function AirHockey({ platform }) {
       const next = { ...stateRef.current, paddles: [...stateRef.current.paddles] };
       next.paddles[slot] = y; update(next);
       const now = performance.now();
-      if (now - lastSent.current > 28) {
+      if (now - lastSent.current > 60) {
         lastSent.current = now;
         session.current.input({ y }).catch(() => setMessage('Connection interrupted. Reconnecting…'));
       }
