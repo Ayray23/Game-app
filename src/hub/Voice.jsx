@@ -19,7 +19,6 @@ export default function Voice({ hub, run, targetUid = null }) {
   const [status, setStatus] = useState('Voice off');
   const stream = useRef(null);
   const peers = useRef(new Map());
-  const mounted = useRef(false);
   const activeRef = useRef('');
   const outgoingRef = useRef('');
   const restartLocks = useRef(new Set());
@@ -140,7 +139,6 @@ export default function Voice({ hub, run, targetUid = null }) {
   }, [restartPeer, signalPeer]);
 
   useEffect(() => {
-    mounted.current = true;
     let signalJobs = Promise.resolve();
     const roster = (rows) => run(async () => {
       if (!stream.current) return;
@@ -215,7 +213,6 @@ export default function Voice({ hub, run, targetUid = null }) {
     };
     Object.entries(listeners).forEach(([event, handler]) => socket?.on(event, handler));
     return () => {
-      mounted.current = false;
       Object.entries(listeners).forEach(([event, handler]) => socket?.off(event, handler));
       stopVoice(true);
     };
