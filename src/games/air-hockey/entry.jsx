@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import Voice from '../../hub/Voice';
 import './air-hockey.css';
 
 const W = 1000, H = 600, PR = 17, MR = 48;
@@ -55,6 +56,11 @@ export default function AirHockey({ platform }) {
   const [message, setMessage] = useState('Choose how you want to play.'), [revision, setRevision] = useState(0);
   const [snapshot, setSnapshot] = useState(null), [name, setName] = useState('');
   const uid = platform.user.uid;
+  const voiceError = useCallback((error) => setMessage(error), []);
+  const voiceHub = React.useMemo(() => ({ socket: platform.socket, call: platform.call, room: null, setError: voiceError }), [platform.socket, platform.call, voiceError]);
+  const run = useCallback(async (action) => {
+    try { await action(); } catch (error) { setMessage(error?.message || 'Voice call could not start.'); }
+  }, []);
   const update = useCallback((s) => { stateRef.current = s; setSnapshot({ ...s, puck: { ...s.puck }, paddles: [...s.paddles], scores: [...s.scores] }); }, []);
   useEffect(() => {
     const offered = (p) => { setOffer(p); setMessage('A match is ready. Accept to play.'); };
@@ -133,6 +139,9 @@ export default function AirHockey({ platform }) {
         {mode === 'finished' && <button onClick={restart}>Main menu</button>}
       </div> : mode === 'search' ? <div className="air-actions"><button onClick={cancel}>Cancel search</button>{offer && <button onClick={accept}>Accept match</button>}</div> : <div className="air-actions"><button onClick={restart}>Leave match</button></div>}
       {offer && <div className="air-offer"><b>Opponent found!</b><button onClick={accept}>Accept match</button><button onClick={cancel}>Decline</button></div>}
+      {mode === 'online' && snapshot?.players?.length === 2 && (
+        <Voice hub={voiceHub} run={run} targetUid={snapshot.players[snapshot.you === 0 ? 1 : 0]} />
+      )}
       <p className="air-help">Drag anywhere on your half of the table to move your paddle. On a phone, touch and slide.</p>
     </section>
   </main>;
