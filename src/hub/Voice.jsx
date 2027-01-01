@@ -1,236 +1,295 @@
-import React, { useEffect, useRef, useState } from 'react';
-export default function Voice({ hub, run }) {
-  const { socket, call } = hub;
-  const ice = useRef([]);
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+
+const AUDIO_CONSTRAINTS = {
+  echoCancellation: true,
+  noiseSuppression: true,
+  autoGainControl: true,
+  channelCount: 1,
+};
+
+export default function Voice({ hub, run, targetUid = null }) {
+  const { socket, call, room } = hub;
   const [speakers, setSpeakers] = useState({});
-  const stream = useRef(null),
-    peers = useRef(new Map()),
-    mounted = useRef(true);
-  const [enabled, setEnabled] = useState(false),
-    [muted, setMuted] = useState(false),
-    [pending, setPending] = useState(null),
-    [active, setActive] = useState(''),
-    [busy, setBusy] = useState(false);
-  useEffect(() => {
-    mounted.current = true;
-    const list = peers.current;
-    function drop(id) {
-      const p = list.get(id);
-      if (p) {
-        list.delete(id);
-        p.pc.onconnectionstatechange = null;
-        p.pc.close();
-        p.audio.srcObject = null;
-      }
-    }
-    function stop() {
-      for (const id of list.keys()) drop(id);
-      stream.current?.getTracks().forEach((t) => t.stop());
+  const [enabled, setEnabled] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [pending, setPending] = useState(null);
+  const [active, setActive] = useState('');
+  const [outgoing, setOutgoing] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState('Voice off');
+  const stream = useRef(null);
+  const peers = useRef(new Map());
+  const activeRef = useRef('');
+  const outgoingRef = useRef('');
+  const restartLocks = useRef(new Set());
+
+  useEffect(() => { activeRef.current = active; }, [active]);
+  useEffect(() => { outgoingRef.current = outgoing; }, [outgoing]);
+
+  const send = useCallback((event, data) => {
+    if (!socket?.connected) return Promise.reject(new Error('Reconnecting voice…'));
+    return call(event, data);
+  }, [socket, call]);
+
+  const dropPeer = useCallback((id) => {
+    const peer = peers.current.get(id);
+    if (!peer) return;
+    peers.current.delete(id);
+    clearTimeout(peer.disconnectTimer);
+    peer.pc.ontrack = null;
+    peer.pc.onicecandidate = null;
+    peer.pc.onconnectionstatechange = null;
+    peer.pc.close();
+    peer.audio.pause();
+    peer.audio.srcObject = null;
+    restartLocks.current.delete(id);
+  }, []);
+
+  const stopVoice = useCallback((stopTracks = true) => {
+    for (const id of [...peers.current.keys()]) dropPeer(id);
+    if (stopTracks) {
+      stream.current?.getTracks().forEach((track) => track.stop());
       stream.current = null;
       setEnabled(false);
       setMuted(false);
-      setSpeakers({});
+      setStatus('Voice off');
     }
-    function peer(id) {
-      if (list.has(id)) return list.get(id);
-      const pc = new RTCPeerConnection({ iceServers: ice.current });
-      const audio = new Audio(),
-        p = { pc, audio, ice: [] };
-      list.set(id, p);
-      stream.current
-        ?.getTracks()
-        .forEach((t) => pc.addTrack(t, stream.current));
-      pc.ontrack = (e) => {
-        audio.srcObject = e.streams[0];
-        run(() => audio.play());
-      };
-      pc.onicecandidate = (e) => {
-        if (e.candidate)
-          run(() =>
-            call('voice:signal', {
-              to: id,
-              data: { type: 'ice', candidate: e.candidate },
-            }),
-          );
-      };
-      pc.onconnectionstatechange = () => {
-        if (pc.connectionState === 'failed') {
-          drop(id);
-          hub.setError('Voice connection failed. Leave and rejoin to retry.');
-        }
-      };
-      return p;
+    setSpeakers({});
+  }, [dropPeer]);
+
+  const signalPeer = useCallback(async (id, data) => {
+    await send('voice:signal', { to: id, data });
+  }, [send]);
+
+  const restartPeer = useCallback(async (id, peer) => {
+    if (restartLocks.current.has(id) || !stream.current || !socket?.connected) return;
+    if (peer.restartAttempts >= 2) {
+      setStatus('Voice connection is struggling. Trying relay recovery…');
+      return;
     }
-    const roster = (rows) =>
-      run(async () => {
-        if (!stream.current) return;
-        setSpeakers((values) =>
-          Object.fromEntries(
-            Object.entries(values).filter(([id]) =>
-              rows.some((p) => p.id === id),
-            ),
-          ),
-        );
-        for (const id of list.keys())
-          if (!rows.some((p) => p.id === id)) drop(id);
-        for (const { id } of rows)
-          if (id !== socket.id && socket.id < id && !list.has(id)) {
-            const { pc } = peer(id);
-            await pc.setLocalDescription(await pc.createOffer());
-            await call('voice:signal', {
-              to: id,
-              data: { type: 'offer', description: pc.localDescription },
-            });
-          }
-      });
-    const signal = ({ from, data }) =>
-      run(async () => {
-        if (!stream.current) return;
-        const p = peer(from),
-          pc = p.pc;
-        if (data.type === 'ice') {
-          if (pc.remoteDescription) await pc.addIceCandidate(data.candidate);
-          else p.ice.push(data.candidate);
-          return;
-        }
-        await pc.setRemoteDescription(data.description);
-        for (const candidate of p.ice.splice(0))
-          await pc.addIceCandidate(candidate);
-        if (data.type === 'offer') {
-          await pc.setLocalDescription(await pc.createAnswer());
-          await call('voice:signal', {
-            to: from,
-            data: { type: 'answer', description: pc.localDescription },
-          });
-        }
-      });
-    const incoming = (data) => setPending(data),
-      accepted = ({ id }) => {
-        setPending(null);
-        setActive(id);
-      },
-      ended = () => {
-        setActive('');
-        setPending(null);
-        stop();
-      };
-    const listeners = {
-      'voice:talking': ({ id, label, speaking }) =>
-        setSpeakers((old) => ({ ...old, [id]: speaking ? label : null })),
-      'voice:roster': roster,
-      'voice:signal': signal,
-      'voice:ended': stop,
-      'call:incoming': incoming,
-      'call:accepted': accepted,
-      'call:ended': ended,
-      disconnect: ended,
-    };
-    Object.entries(listeners).forEach(([key, f]) => socket.on(key, f));
-    return () => {
-      mounted.current = false;
-      Object.entries(listeners).forEach(([key, f]) => socket.off(key, f));
-      stop();
-    };
-  }, [socket, call, run, hub.setError]);
-  const join = () =>
-    run(async () => {
-      setBusy(true);
-      try {
-        ice.current = await call('voice:ice');
-        const media = await navigator.mediaDevices.getUserMedia({
-          audio: true,
-        });
-        if (!mounted.current) {
-          media.getTracks().forEach((t) => t.stop());
-          return;
-        }
-        stream.current = media;
-        try {
-          await call('voice:join', { callId: active });
-          setEnabled(true);
-        } catch (e) {
-          media.getTracks().forEach((t) => t.stop());
-          stream.current = null;
-          throw e;
-        }
-      } finally {
-        setBusy(false);
+    restartLocks.current.add(id);
+    peer.restartAttempts += 1;
+    try {
+      peer.pc.restartIce?.();
+      await peer.pc.setLocalDescription(await peer.pc.createOffer({ iceRestart: true }));
+      await signalPeer(id, { type: 'offer', description: peer.pc.localDescription });
+      setStatus('Restoring voice connection…');
+    } catch {
+      if (peer.restartAttempts >= 2) setStatus('Voice could not reconnect. Leave and rejoin voice.');
+    } finally {
+      restartLocks.current.delete(id);
+    }
+  }, [socket, signalPeer]);
+
+  const makePeer = useCallback((id, iceServers) => {
+    const existing = peers.current.get(id);
+    if (existing) return existing;
+    const pc = new RTCPeerConnection({
+      iceServers,
+      iceCandidatePoolSize: 4,
+      bundlePolicy: 'balanced',
+    });
+    const audio = new Audio();
+    audio.autoplay = true;
+    audio.playsInline = true;
+    const peer = { pc, audio, ice: [], restartAttempts: 0, disconnectTimer: null };
+    peers.current.set(id, peer);
+    stream.current?.getTracks().forEach((track) => {
+      const sender = pc.addTrack(track, stream.current);
+      if (track.kind === 'audio') {
+        const tune = async () => {
+          try {
+            const params = sender.getParameters();
+            params.encodings = params.encodings?.length ? params.encodings : [{}];
+            params.encodings[0].maxBitrate = 32000;
+            params.encodings[0].priority = 'high';
+            await sender.setParameters(params);
+          } catch { /* Older browsers may not expose audio sender tuning. */ }
+        };
+        void tune();
       }
     });
-  useEffect(() => {
-    if (!enabled || !stream.current || !window.AudioContext) return;
-    const ctx = new AudioContext(),
-      source = ctx.createMediaStreamSource(stream.current),
-      analyser = ctx.createAnalyser();
-    analyser.fftSize = 256;
-    source.connect(analyser);
-    const data = new Uint8Array(analyser.fftSize);
-    let previous = false;
-    const timer = setInterval(() => {
-      analyser.getByteTimeDomainData(data);
-      const speaking = !muted && data.some((x) => Math.abs(x - 128) > 12);
-      if (speaking !== previous) {
-        previous = speaking;
-        call('voice:talking', { speaking }).catch(() => {});
-      }
-    }, 250);
-    return () => {
-      clearInterval(timer);
-      source.disconnect();
-      analyser.disconnect();
-      void ctx.close();
-      if (previous) call('voice:talking', { speaking: false }).catch(() => {});
+    pc.ontrack = (event) => {
+      audio.srcObject = event.streams[0];
+      audio.play().then(() => setStatus('Voice connected')).catch(() => {
+        setStatus('Tap the page once to allow voice playback.');
+      });
     };
-  }, [enabled, muted, call]);
-  if (!hub.room && !pending && !active) return null;
+    pc.onicecandidate = (event) => {
+      if (event.candidate) {
+        void signalPeer(id, { type: 'ice', candidate: event.candidate.toJSON() }).catch(() => {});
+      }
+    };
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'connected') {
+        clearTimeout(peer.disconnectTimer);
+        peer.restartAttempts = 0;
+        setStatus('Voice connected');
+      } else if (pc.connectionState === 'disconnected') {
+        setStatus('Voice signal weak — reconnecting…');
+        clearTimeout(peer.disconnectTimer);
+        peer.disconnectTimer = setTimeout(() => {
+          if (pc.connectionState === 'disconnected') void restartPeer(id, peer);
+        }, 3500);
+      } else if (pc.connectionState === 'failed') {
+        void restartPeer(id, peer);
+      }
+    };
+    return peer;
+  }, [restartPeer, signalPeer]);
+
+  useEffect(() => {
+    let signalJobs = Promise.resolve();
+    const roster = (rows) => run(async () => {
+      if (!stream.current) return;
+      const ids = new Set(rows.map((player) => player.id));
+      for (const id of peers.current.keys()) if (!ids.has(id)) dropPeer(id);
+      const iceServers = await send('voice:ice', {});
+      for (const { id } of rows) {
+        if (id === socket.id || peers.current.has(id) || socket.id > id) continue;
+        const peer = makePeer(id, iceServers);
+        await peer.pc.setLocalDescription(await peer.pc.createOffer());
+        await signalPeer(id, { type: 'offer', description: peer.pc.localDescription });
+      }
+    });
+    const onSignal = (packet) => {
+      signalJobs = signalJobs.then(async () => {
+        if (!stream.current || !packet?.from || !packet.data) return;
+        const iceServers = await send('voice:ice', {});
+        const peer = makePeer(packet.from, iceServers);
+        const { pc } = peer;
+        const data = packet.data;
+        if (data.type === 'ice') {
+          if (pc.remoteDescription) await pc.addIceCandidate(data.candidate);
+          else peer.ice.push(data.candidate);
+          return;
+        }
+        if (!['offer', 'answer'].includes(data.type)) return;
+        await pc.setRemoteDescription(data.description);
+        for (const candidate of peer.ice.splice(0)) await pc.addIceCandidate(candidate);
+        if (data.type === 'offer') {
+          await pc.setLocalDescription(await pc.createAnswer());
+          await signalPeer(packet.from, { type: 'answer', description: pc.localDescription });
+        }
+      }).catch(() => setStatus('Voice signal interrupted — retrying…'));
+    };
+    const onRosterTalking = ({ id, label, speaking }) =>
+      setSpeakers((old) => ({ ...old, [id]: speaking ? label : null }));
+    const onIncoming = (data) => setPending(data);
+    const onAccepted = ({ id }) => { setPending(null); setActive(id); setOutgoing(''); };
+    const onEnded = () => {
+      setActive('');
+      setOutgoing('');
+      setPending(null);
+      stopVoice(true);
+    };
+    const onDisconnect = () => {
+      for (const id of [...peers.current.keys()]) dropPeer(id);
+      if (stream.current) setStatus('Network changed — restoring voice…');
+    };
+    const onConnect = () => run(async () => {
+      if (!stream.current) return;
+      try {
+        await send('voice:join', { callId: activeRef.current });
+        setStatus('Reconnected — finding your voice partner…');
+      } catch {
+        if (activeRef.current) {
+          setActive('');
+          setStatus('Call ended during network reconnect. Start a new call.');
+        } else setStatus('Voice could not rejoin. Tap rejoin voice.');
+        stopVoice(true);
+      }
+    });
+    const listeners = {
+      'voice:roster': roster,
+      'voice:signal': onSignal,
+      'voice:talking': onRosterTalking,
+      'voice:ended': onEnded,
+      'call:incoming': onIncoming,
+      'call:accepted': onAccepted,
+      'call:ended': onEnded,
+      disconnect: onDisconnect,
+      connect: onConnect,
+    };
+    Object.entries(listeners).forEach(([event, handler]) => socket?.on(event, handler));
+    return () => {
+      Object.entries(listeners).forEach(([event, handler]) => socket?.off(event, handler));
+      stopVoice(true);
+    };
+  }, [socket, run, send, makePeer, signalPeer, dropPeer, stopVoice]);
+
+  const join = () => run(async () => {
+    setBusy(true);
+    setStatus('Checking voice network…');
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('Microphone is unavailable in this browser.');
+      const iceServers = await send('voice:ice', {});
+      const media = await navigator.mediaDevices.getUserMedia({
+        audio: AUDIO_CONSTRAINTS,
+        video: false,
+      });
+      stream.current = media;
+      await send('voice:join', { callId: activeRef.current });
+      setEnabled(true);
+      setMuted(false);
+      setStatus(iceServers.some((server) => String(server.urls).startsWith('turn')) ? 'Voice ready — relay fallback available' : 'Voice ready — direct connection only');
+    } catch (error) {
+      stream.current?.getTracks().forEach((track) => track.stop());
+      stream.current = null;
+      setStatus(error.message || 'Could not start voice. Check microphone permission.');
+      throw error;
+    } finally {
+      setBusy(false);
+    }
+  });
+
+  const leave = () => run(async () => {
+    try { await send('voice:leave', {}); } finally { stopVoice(true); }
+  });
+
+  if (!room && !pending && !active && !targetUid) return null;
   return (
-    <section>
-      <h2>{active ? 'Private call' : 'Voice'}</h2>
+    <section className="voice-panel" aria-label="Voice chat">
+      <h2>{active ? 'Private voice call' : 'Voice chat'}</h2>
       {pending && (
-        <p>
-          Incoming voice call{' '}
-          <button
-            onClick={() => run(() => call('call:accept', { id: pending.id }))}
-          >
-            Accept
-          </button>{' '}
-          <button
-            onClick={() => run(() => call('call:end', { id: pending.id }))}
-          >
-            Decline
-          </button>
+        <p role="status">Incoming voice call
+          <button onClick={() => run(() => send('call:accept', { id: pending.id }))}>Accept</button>
+          <button onClick={() => run(() => send('call:end', { id: pending.id }))}>Decline</button>
         </p>
       )}
-      {!pending &&
-        (!enabled ? (
-          <button disabled={busy} onClick={join}>
-            Join {active ? 'call' : 'party voice'}
-          </button>
-        ) : (
+      {!pending && targetUid && !active && !outgoing && !enabled && (
+        <button disabled={busy} onClick={() => run(async () => {
+          setBusy(true);
+          try { const id = await send('call:start', { target: targetUid }); setOutgoing(id); }
+          finally { setBusy(false); }
+        })}>{busy ? 'Calling…' : 'Call opponent'}</button>
+      )}
+      {outgoing && !active && (
+        <p role="status">Calling opponent…
+          <button onClick={() => run(() => send('call:end', { id: outgoing }))}>Cancel</button>
+        </p>
+      )}
+      {!pending && (
+        enabled ? (
           <div className="party-actions">
-            <button
-              onClick={() => {
-                for (const t of stream.current?.getAudioTracks() || [])
-                  t.enabled = muted;
-                setMuted(!muted);
-              }}
-            >
-              {muted ? 'Unmute' : 'Mute'}
-            </button>
-            <button onClick={() => run(() => call('voice:leave'))}>
-              Leave voice
-            </button>
+            <button onClick={() => {
+              stream.current?.getAudioTracks().forEach((track) => { track.enabled = muted; });
+              setMuted((value) => !value);
+            }}>{muted ? 'Unmute' : 'Mute'}</button>
+            <button onClick={leave}>Leave voice</button>
           </div>
-        ))}
+        ) : (
+          <button disabled={busy || !socket?.connected} onClick={join}>
+            {busy ? 'Connecting voice…' : active ? 'Join private call' : 'Join voice chat'}
+          </button>
+        )
+      )}
+      <small role="status" aria-live="polite">{status}</small>
       <small aria-live="polite">
         {Object.values(speakers).filter(Boolean).join(', ')}
         {Object.values(speakers).some(Boolean) ? ' speaking' : ''}
       </small>
-      {active && (
-        <button onClick={() => run(() => call('call:end', { id: active }))}>
-          End call
-        </button>
-      )}
+      {active && <button onClick={() => run(() => send('call:end', { id: active }))}>End call</button>}
     </section>
   );
 }
