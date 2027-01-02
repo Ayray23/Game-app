@@ -188,3 +188,45 @@ button,a,input,select,textarea{font-family:inherit}
 @keyframes gh-loader-progress{0%{transform:translateX(-110%)}100%{transform:translateX(300%)}}
 @keyframes gh-loader-breathe{0%,100%{transform:translateY(0);box-shadow:0 7px 18px rgba(41,41,67,.16)}50%{transform:translateY(-3px);box-shadow:0 11px 22px rgba(41,41,67,.2)}}
 @media(prefers-reduced-motion:reduce){.gamehub-loader-mark,.gamehub-loader-track i{animation:none}.gamehub-loader-track i{width:65%;transform:none}}
+
+
+/* Shared pool-inspired lobby language for the remaining games. */
+.four:not(.pool){background:radial-gradient(ellipse at 52% 45%,#153834,#081817 59%,#040c0e);color:#f6f3e6}
+.four:not(.pool) nav{width:min(100%,1180px);margin:0 auto 14px}
+.four:not(.pool) .fourPanel,.four:not(.pool) .fourChat{background:#0d2324;border:1px solid #d6e9df24;box-shadow:0 22px 60px #0005;border-radius:22px}
+.four:not(.pool) .fourPanel{width:min(100%,520px);padding:clamp(18px,3vw,30px)}
+.four:not(.pool) .fourPanel h1,.four:not(.pool) .fourPanel h2{color:#f6f3e6}
+.four:not(.pool) .fourPanel p,.four:not(.pool) .fourPanel small{color:#a9c5ba}
+.four:not(.pool) .fourMode{background:#12332f;border:1px solid #c7eee02a;border-radius:14px;color:#f6f3e6}
+.four:not(.pool) .fourMode:hover{background:#1a4840;border-color:#d9b87988}
+.four:not(.pool) .fourMode:before{color:#e5bd7a}
+.four:not(.pool) button,.four:not(.pool) a{border-radius:12px}
+.four:not(.pool) .fourPanel button.bright,.four:not(.pool) .fourPanel .bright{background:linear-gradient(110deg,#f3d49b,#d9a95e);color:#17221b;border-color:#f5dcae}
+.four:not(.pool) .fourScore>div{background:#0b201f;border-color:#d6e9df24;color:#f6f3e6}
+.four:not(.pool) .fourScore .active{background:#173c35;border-color:#e5bd7a}
+.four:not(.pool) .fourScore strong{color:#e5bd7a}
+.four:not(.pool) .fourChat b{color:#e5bd7a}
+.match-menu{background:radial-gradient(ellipse at 52% 45%,#153834,#081817 59%,#040c0e);color:#f6f3e6}
+.match-menu .match-wrap{width:min(100%,1180px)}
+.match-menu header{border-color:#d6e9df24}
+.match-menu header a{color:#b6c9c1}
+.match-menu header a:hover{color:#e5bd7a}
+.match-heading h1{color:#f6f3e6}
+.match-heading h1 span:first-child{color:#e5bd7a}
+.match-heading h1 span:last-child{color:#a8d8ca}
+.match-menu .match-ways h2,.match-menu .difficulty legend{color:#f6f3e6}
+.match-menu .way,.match-challenges a,.match-menu .match-find{background:#102b29;border-color:#d6e9df24;color:#f6f3e6}
+.match-menu .way:hover,.match-challenges a:hover{background:#17413a;border-color:#d9b87988}
+.way i{background:#17413a;color:#e5bd7a}
+.way.local i{background:#18352f;color:#a8d8ca}
+.match-menu .way small{color:#a9c5ba}
+.match-menu .match-find{background:#15352f;color:#e5bd7a;border-color:#d9b87955}
+.match-solo{background:linear-gradient(145deg,#143b35,#0b211f 75%);border-color:#d9b87944}
+.bot-hero:before{background:radial-gradient(ellipse,#d9b87933,transparent 70%)}
+.bot-hero small{color:#e5bd7a}
+.bot-hero h2{color:#f6f3e6}
+.level-grid span{background:#0d2422;border-color:#d6e9df24;color:#b6c9c1}
+.level-grid input:checked+span{background:#e5bd7a;color:#17221b;border-color:#f5dcae;box-shadow:none}
+.difficulty p{color:#a9c5ba}
+.match-menu .start-solo{background:linear-gradient(110deg,#f3d49b,#d9a95e);color:#17221b}
+.match-menu .start-solo:hover{background:#f5dfb5}
