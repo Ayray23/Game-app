@@ -11,7 +11,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm install --package-lock-only --ignore-scripts
+      - run: npm install --package-lock-only --ignore-scripts --no-audit
       - run: npm ci
       - run: npm run lint
       - run: npm run build
@@ -25,7 +25,7 @@ jobs:
         with:
           repository: Ayray23/Game-server
           # Change to master once both pull requests are merged.
-          ref: feature/reliable-multiplayer-moves
+          ref: master
           path: server
       - uses: actions/setup-node@v4
         with:
