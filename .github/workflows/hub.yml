@@ -35,7 +35,9 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - run: npm install --package-lock-only --ignore-scripts --no-audit
       - run: npm ci
+      - run: npm install --package-lock-only --ignore-scripts --no-audit --prefix server
       - run: npm ci --prefix server
       - run: npx playwright install --with-deps chromium
       # The emulator must enforce this repository's real rules.
