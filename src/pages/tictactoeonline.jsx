@@ -3,6 +3,7 @@ import {read, record} from '../lib/arenaRecords'
 import Board, { Clock, Rules } from './ArenaBoard';
 import { fresh, modes } from '../lib/arena.mjs';
 import InviteFriend from '../hub/InviteFriend';
+import QuickMatch from '../hub/QuickMatch';
 import { useAuth } from '../context/AuthContext';
 import React, { useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
@@ -445,6 +446,7 @@ export default function TictactoeOnline() {
               <>
                 <Rules mode={variant} setMode={setVariant} />
                 <VIP value={vip} change={v=>{setVip(v);if(v)allowWatch(false)}}/>
+                <QuickMatch game="ttt" user={user} />
                 <label style={{ display: 'flex', alignItems: 'center' }}>
                   <input
                     style={{ width: 'auto' }}
