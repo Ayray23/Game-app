@@ -218,3 +218,21 @@
 .profile-next-milestone b{font-size:11px;color:var(--gh-ink,#202b3c)}
 .profile-next-milestone span,.profile-next-milestone small{font-size:11px;color:var(--gh-muted,#777d86)}
 @media(prefers-reduced-motion:reduce){.profile-progress-track i{transition:none}}
+
+
+/* Let the catalogue use the full content width, with columns based on the games present. */
+.gh-game-grid{
+  width:100%;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));
+  align-items:stretch;
+}
+.gh-game-card{width:100%;min-width:0}
+@media(max-width:900px){
+  .gh-game-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr))}
+}
+@media(max-width:650px){
+  .gh-game-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:370px){
+  .gh-game-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
