@@ -13,6 +13,8 @@ import { storageKey, write } from "../lib/playerApi";
 import { choose, play, start, winning } from "../lib/four.mjs";
 import "./onlineArena.css";
 import "./four.css";
+import GameLobbyArt from "../component/GameLobbyArt";
+import GameHubLoader from "../component/GameHubLoader";
 const endpoint = import.meta.env.DEV
   ? "http://localhost:5000"
   : import.meta.env.VITE_SOCKET_URL ||
@@ -454,26 +456,24 @@ export default function ConnectFour() {
         <strong>Connect Four</strong>
       </nav>
       {loading ? (
-        <p>Loading…</p>
+        <GameHubLoader />
       ) : !view ? (
-        <section className="fourPanel">
-          <div className="fourMark">
-            {[0, 1, 0, 1].map((n, i) => (
-              <i key={i} data-disc={n} />
+        <section className="poolIntro fourIntro">
+          <div className="fourIntro-copy">
+            <small className="fourIntro-kicker">GAMEHUB / CLASSIC STRATEGY</small>
+            <h1>Connect <em>Four</em></h1>
+            <p>Drop a disc. Line up four in any direction. Outsmart your opponent.</p>
+            {[
+              ["online", "Online", "Invite a friend or join a room"],
+              ["local", "Pass and play", "Two players on this device"],
+              ["computer", "Play computer", "Choose your difficulty"],
+            ].map(([id, title, desc]) => (
+              <button className="fourMode" key={id} onClick={() => select(id)}>
+                <span>{title}<small>{desc}</small></span><b>→</b>
+              </button>
             ))}
           </div>
-          <h1>Connect Four</h1>
-          <p>Drop a disc. Line up four in any direction.</p>
-          {[
-            ["online", "Online", "Invite a friend or join a room"],
-            ["local", "Pass and play", "Two players on this device"],
-            ["computer", "Play computer", "Choose your difficulty"],
-          ].map(([id, title, desc]) => (
-            <button className="fourMode" key={id} onClick={() => select(id)}>
-              {title}
-              <small>{desc}</small>
-            </button>
-          ))}
+          <GameLobbyArt type="connect4" />
         </section>
       ) : view === "computer" ? (
         <section className="fourPanel">
