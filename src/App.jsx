@@ -5,6 +5,7 @@ import React from 'react';
 import { Link, Route, Routes } from 'react-router-dom';
 import Mainmenu from './component/Mainmenu';
 import NetworkStatus from './component/NetworkStatus';
+import GameHubLoader from './component/GameHubLoader';
 const Tictactoe = React.lazy(() => import('./pages/tictactoe'));
 const TictactoeOnline = React.lazy(() => import('./pages/tictactoeonline'));
 const TictactoeLocal = React.lazy(() => import('./pages/tictactoelocal'));
@@ -19,7 +20,7 @@ export default function App() {
   return (
     <AuthProvider>
     <MarketProvider><XoAlerts/>
-    <React.Suspense fallback={<main role="status">Loading…</main>}><NetworkStatus className="gh-network-global" hideOnHome /><Routes>
+    <React.Suspense fallback={<GameHubLoader label="Loading your games" />}><NetworkStatus className="gh-network-global" hideOnHome /><Routes>
       <Route path="/play/:gameId" element={<GameHost/>}/>
       <Route path="/store" element={<Market/>}/>
       <Route path="/hub" element={<Hub />} />
