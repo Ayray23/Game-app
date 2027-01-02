@@ -46,7 +46,7 @@ function Player({ id, sessionId, user }) {
       ) : available ? (
         <Scene platform={platform} />
       ) : (
-        <GameHubLoader />
+        <GameHubLoader game={id} />
       )}
     </>
   );
