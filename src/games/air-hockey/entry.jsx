@@ -145,7 +145,7 @@ export default function AirHockey({ platform }) {
   const restart = () => { if (session.current) void session.current.exit().catch(() => {}); update(fresh()); setMode('menu'); setMessage('Choose how you want to play.'); setRevision(x => x + 1); };
   const exitMatch = () => { if (window.confirm('Leave this match?')) { if (session.current) void session.current.exit().catch(() => {}); update(fresh()); setMode('menu'); setMessage('Choose how you want to play.'); } };
   useEffect(() => {
-    if (mode === 'menu' && canvas.current) draw(canvas.current, stateRef.current);
+    if ((mode === 'menu' || mode === 'online-lobby') && canvas.current) draw(canvas.current, stateRef.current);
   }, [mode]);
 
   return mode === 'menu' || mode === 'online-lobby' ? (
