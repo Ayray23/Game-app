@@ -230,3 +230,84 @@ button,a,input,select,textarea{font-family:inherit}
 .difficulty p{color:#a9c5ba}
 .match-menu .start-solo{background:linear-gradient(110deg,#f3d49b,#d9a95e);color:#17221b}
 .match-menu .start-solo:hover{background:#f5dfb5}
+
+
+/* Pool lobby proportions and illustrated previews for the other game lobbies. */
+.gh-game-art{
+  width:100%;min-width:0;align-self:center;display:flex;flex-direction:column;
+  padding:clamp(12px,2vw,22px);border:1px solid #d6e9df24;border-radius:22px;
+  background:linear-gradient(145deg,#0a191a,#102d2b);
+  box-shadow:inset 0 1px #ffffff0b,0 20px 50px #0004;
+}
+.gh-game-art svg{display:block;width:100%;height:auto;max-height:min(58vh,470px);overflow:visible;filter:drop-shadow(0 18px 18px #0005)}
+.gh-art-label,.gh-art-caption{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#a9c5ba;font-size:10px;font-weight:800;letter-spacing:.12em}
+.gh-art-label b{color:#e5bd7a}
+.gh-art-caption{justify-content:center;gap:18px;margin-top:4px;flex-wrap:wrap}
+.gh-art-caption b{color:#e5bd7a}
+.match-solo .gh-game-art{padding:10px 12px;border-radius:17px;background:#0b2421}
+.match-solo .gh-game-art svg{max-height:190px}
+.match-solo .gh-art-label,.match-solo .gh-art-caption{font-size:8px}
+.fourIntro{grid-template-columns:minmax(280px,.78fr) minmax(0,1.22fr);gap:clamp(24px,5vw,72px);padding:clamp(18px,3vw,36px)}
+.fourIntro-copy{min-width:0;padding-left:clamp(0px,2vw,26px)}
+.fourIntro-kicker{color:#e5bd7a!important;font-size:10px!important;font-weight:850!important;letter-spacing:.16em}
+.fourIntro-copy h1{margin:16px 0 10px;font:800 clamp(42px,5.6vw,76px)/.98 Georgia,serif;letter-spacing:-.065em}
+.fourIntro-copy h1 em{color:#e5bd7a;font-style:normal}
+.fourIntro-copy>p{color:#b6c9c1!important;line-height:1.6;margin-bottom:22px}
+.fourIntro-copy .fourMode{width:100%;min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:16px;text-align:left;padding:14px 17px;margin:10px 0;border:1px solid #d6e9df24;border-radius:15px;background:#102f2c;color:#f5f4eb;font-size:16px;transition:transform .18s,border-color .18s,background .18s}
+.fourIntro-copy .fourMode:hover{transform:translateY(-2px);border-color:#d9b87988;background:#17413a}
+.fourIntro-copy .fourMode:before{display:none}
+.fourIntro-copy .fourMode span{display:grid;gap:4px}
+.fourIntro-copy .fourMode small{color:#a9c5ba!important;font-size:12px}
+.fourIntro-copy .fourMode>b{font-size:22px;color:#e5bd7a}
+.match-menu .match-solo .bot-hero{display:block}
+.match-menu .match-solo .bot-hero>div{display:none}
+.match-menu .match-solo .gh-game-art{margin-bottom:2px}
+@media(max-width:790px){
+ .fourIntro{display:flex;flex-direction:column-reverse;max-width:560px;text-align:center;gap:12px}
+ .fourIntro-copy{width:100%;padding:0}
+ .fourIntro .gh-game-art{width:100%}
+ .fourIntro .gh-game-art svg{max-height:30vh}
+ .match-solo .gh-game-art svg{max-height:150px}
+}
+@media(max-width:560px){
+ .fourIntro{padding:15px;border-radius:20px}
+ .fourIntro-copy h1{font-size:clamp(42px,10vw,62px);margin:7px}
+ .fourIntro-copy>p{margin:6px 0 14px}
+ .fourIntro-copy .fourMode{min-height:64px;padding:10px 14px}
+}
+
+/* A playful loading intermission: a tiny air-hockey rally, not a progress dialog. */
+.gamehub-loader{
+ min-height:100dvh;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:24px;padding:24px;background:radial-gradient(ellipse at 50% 44%,#153834 0%,#081817 58%,#040c0e 100%);
+ color:#f6f3e6;font-family:Inter,ui-sans-serif,system-ui,sans-serif;overflow:hidden
+}
+.gamehub-loading-scene{
+ width:min(340px,82vw);aspect-ratio:5/3;position:relative;overflow:hidden;border-radius:24px;
+ border:2px solid #d9bd7d;background:linear-gradient(135deg,#1b574c,#0a2825);
+ box-shadow:0 24px 75px #0008,inset 0 0 45px #0005
+}
+.gamehub-loading-scene:before{content:"";position:absolute;inset:0 50%;border-left:2px solid #b5e1d2aa}
+.gamehub-loading-scene:after{content:"";position:absolute;width:28%;aspect-ratio:1;border:2px solid #b5e1d277;border-radius:50%;left:36%;top:35%}
+.gh-loading-line{position:absolute;inset:8% 0;border-top:1px solid #ffffff12;border-bottom:1px solid #ffffff12}
+.gh-loading-puck{position:absolute;z-index:3;left:calc(50% - 11px);top:calc(50% - 11px);width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 32% 25%,#fff,#e6d9b4 48%,#8b9c8d);box-shadow:0 4px 12px #0008;animation:gh-puck-rally 1.35s cubic-bezier(.45,.05,.55,.95) infinite alternate}
+.gh-loading-paddle{position:absolute;z-index:2;top:calc(50% - 26px);width:52px;height:52px;border-radius:50%;border:5px solid #ffffff9c;box-shadow:inset 0 -6px 10px #0003,0 5px 14px #0005}
+.gh-loading-left{left:13%;background:radial-gradient(circle at 30% 25%,#9bdcff,#398bd1 62%,#17456e);animation:gh-paddle-left 1.35s ease-in-out infinite alternate}
+.gh-loading-right{right:13%;background:radial-gradient(circle at 30% 25%,#ffb6a2,#e56c5a 62%,#843b35);animation:gh-paddle-right 1.35s ease-in-out infinite alternate}
+.gh-loading-orbit{position:absolute;inset:0;z-index:1;pointer-events:none}
+.gh-loading-orbit i{position:absolute;width:7px;height:7px;border-radius:50%;background:#f0d18d;top:17%;left:50%;animation:gh-spark-spin 2s linear infinite}
+.gh-loading-orbit i:nth-child(2){top:78%;left:24%;animation-delay:-.65s}
+.gh-loading-orbit i:nth-child(3){top:20%;left:78%;animation-delay:-1.3s}
+.gamehub-loading-wordmark{display:grid;gap:7px;text-align:center}
+.gamehub-loading-wordmark b{font-size:13px;letter-spacing:.28em;color:#f0d18d}
+.gamehub-loading-wordmark span{font-size:12px;color:#a9c5ba}
+@keyframes gh-puck-rally{0%{transform:translate(-105px,-36px)}50%{transform:translate(100px,32px)}100%{transform:translate(-105px,36px)}}
+@keyframes gh-paddle-left{0%{transform:translateY(-45px)}100%{transform:translateY(45px)}}
+@keyframes gh-paddle-right{0%{transform:translateY(45px)}100%{transform:translateY(-45px)}}
+@keyframes gh-spark-spin{to{transform:rotate(360deg) translateX(18px)}}
+@media(prefers-reduced-motion:reduce){
+ .gh-loading-puck,.gh-loading-left,.gh-loading-right,.gh-loading-orbit i{animation:none}
+ .gh-loading-puck{left:calc(50% - 11px);top:calc(50% - 11px)}
+}
+.gamehost-error{position:fixed;z-index:100;top:8px;left:50%;transform:translateX(-50%);max-width:min(90vw,520px);padding:9px 14px;border-radius:12px;background:#fbefed;color:#9a4944;border:1px solid #efd5d1}
+.gamehost-unavailable{min-height:100dvh;display:grid;place-items:center;background:#081817;color:#f6f3e6}
