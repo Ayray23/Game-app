@@ -9,6 +9,7 @@ import { SeatNotice, HoldNotice } from "../component/MatchNotices";
 import { useAuth } from "../context/AuthContext";
 import VoiceChat from "../component/VoiceChat";
 import InviteFriend from "../hub/InviteFriend";
+import QuickMatch from "../hub/QuickMatch";
 import { storageKey, write } from "../lib/playerApi";
 import { choose, play, start, winning } from "../lib/four.mjs";
 import "./onlineArena.css";
@@ -307,6 +308,7 @@ export function Online({ initial, Table }) {
           />
         </label>
         {!initial&&<VIP value={vip} change={setVip}/>}
+        <QuickMatch game={kind} user={user} />
         {!initial && (
           <button
             className="bright"
