@@ -1,4 +1,5 @@
 import {syncPlayer} from '../lib/playerApi';
+import GameHubLoader from '../component/GameHubLoader';
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { auth, db, loadFirebaseModule } from "../firebase";
 
@@ -6,7 +7,6 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [restored,setRestored]=useState(false);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -36,8 +36,8 @@ export function AuthProvider({ children }) {
           if (!active) return;
           stopProfile();
           stopSync();
-          setRestored(false);
-          stopSync=syncPlayer(nextUser,()=>setRestored(true));
+          // Restore cloud progress in the background; never block entering the hub on this request.
+          stopSync=syncPlayer(nextUser,()=>{});
           stopProfile = () => {};
           setUser(nextUser);
           setProfile(null);
@@ -97,7 +97,7 @@ export function AuthProvider({ children }) {
     logout: () => (auth ? loadFirebaseModule("firebase/auth").then((mod) => mod ? mod.signOut(auth) : undefined).catch(() => undefined) : Promise.resolve()),
   }), [user, profile, loading]);
 
-  return <AuthContext.Provider value={value}>{auth && user && !restored ? <main className="game-shell" role="status">Restoring your game…</main> : <React.Fragment key={user?.uid||"guest"}>{children}</React.Fragment>}</AuthContext.Provider>;
+  return <AuthContext.Provider value={value}>{user && loading ? <GameHubLoader /> : <React.Fragment key={user?.uid||"guest"}>{children}</React.Fragment>}</AuthContext.Provider>;
 }
 
 export function useAuth() {
