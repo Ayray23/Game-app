@@ -1,5 +1,5 @@
 import React, { lazy, useEffect, useMemo, useState } from 'react';
-import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useHub } from './useHub';
 import { openSession } from './gameSdk';
@@ -39,17 +39,16 @@ function Player({ id, sessionId, user }) {
     [user, sessionId, call, socket],
   );
   return (
-    <main>
-      <Link to="/hub">Return to lobby</Link>
-      {error && <p role="alert">{error}</p>}
+    <>
+      {error && <p className="gamehost-error" role="alert">{error}</p>}
       {!Scene || available === false ? (
-        <h1>Game unavailable</h1>
+        <main className="gamehost-unavailable"><h1>Game unavailable</h1></main>
       ) : available ? (
         <Scene platform={platform} />
       ) : (
-        <GameHubLoader label={status === 'Connected' ? 'Preparing your game' : 'Connecting to GameHub'} />
+        <GameHubLoader />
       )}
-    </main>
+    </>
   );
 }
 export default function GameHost() {
