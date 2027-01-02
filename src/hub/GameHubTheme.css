@@ -313,3 +313,39 @@ button,a,input,select,textarea{font-family:inherit}
 .gamehost-unavailable{min-height:100dvh;display:grid;place-items:center;background:#081817;color:#f6f3e6}
 
 .fourIntro{width:min(1260px,100%);margin:auto;display:grid;align-items:center;text-align:left}
+
+/* Distinct loading scenes for each game; neutral game collage for the hub. */
+.gh-loader-stage{width:min(340px,82vw);aspect-ratio:5/3;display:grid;place-items:center;position:relative}
+.gh-loader-progress{width:min(210px,62vw);height:3px;border-radius:9px;background:#ffffff20;overflow:hidden}
+.gh-loader-progress i{display:block;width:36%;height:100%;border-radius:inherit;background:#e5bd7a;animation:gh-loader-sweep 1.15s ease-in-out infinite}
+@keyframes gh-loader-sweep{from{transform:translateX(-120%)}to{transform:translateX(320%)}}
+.gh-hub-games{width:230px;height:190px;display:grid;grid-template-columns:1fr 1fr;gap:13px;transform:rotate(-5deg)}
+.gh-hub-tile{display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #d9bd7d66;border-radius:19px;background:linear-gradient(145deg,#17443d,#0b2523);box-shadow:0 12px 24px #0004;animation:gh-tile-float 2.2s ease-in-out infinite alternate}
+.gh-hub-tile:nth-child(2){animation-delay:-.5s}.gh-hub-tile:nth-child(3){animation-delay:-1s}.gh-hub-tile:nth-child(4){animation-delay:-1.5s}
+.gh-hub-pool b{width:35px;height:35px;border-radius:50%;display:grid;place-items:center;background:#10131b;color:#fff;font-size:20px;box-shadow:inset 0 0 0 3px #e9e1c9}
+.gh-hub-ttt b{font-size:34px;color:#e5bd7a}.gh-hub-ttt b:last-child{color:#a8d8ca}
+.gh-hub-four{display:grid;grid-template-columns:repeat(3,14px);align-content:center;justify-content:center;gap:6px}
+.gh-hub-four b{width:14px;height:14px;border-radius:50%;background:#e5bd7a;box-shadow:inset 0 2px 3px #fff8}
+.gh-hub-hockey b{width:25px;height:25px;border-radius:50%;background:#f6f3e6;box-shadow:0 0 18px #e5bd7a}
+@keyframes gh-tile-float{to{transform:translateY(-7px) rotate(3deg)}}
+.gh-pool-table{position:relative;width:100%;height:76%;border:9px solid #805b37;border-radius:23px;background:radial-gradient(ellipse,#177b62,#07503f 72%);box-shadow:inset 0 0 0 2px #d6b47a,0 18px 45px #0006}
+.gh-pool-pocket{position:absolute;width:17px;height:17px;border-radius:50%;background:#06110f;box-shadow:inset 0 2px 3px #fff3}
+.gh-pocket-a{top:-5px;left:-5px}.gh-pocket-b{top:-5px;right:-5px}.gh-pocket-c{bottom:-5px;left:-5px}.gh-pocket-d{bottom:-5px;right:-5px}
+.gh-pool-ball{position:absolute;z-index:2;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font-size:9px;font-style:normal;font-weight:900;box-shadow:inset -3px -4px 5px #0006,0 3px 5px #0005}
+.gh-ball-white{left:24%;top:48%;background:radial-gradient(circle at 30% 25%,#fff,#c9d4d0)}
+.gh-ball-eight{left:59%;top:43%;background:#090b0e;color:#fff;animation:gh-ball-roll 1.4s ease-in-out infinite}
+.gh-ball-gold{left:72%;top:28%;background:#e5bd7a;animation:gh-ball-bounce 1.2s ease-in-out infinite}
+.gh-ball-red{left:76%;top:59%;background:#d85f55;animation:gh-ball-bounce 1.2s .3s ease-in-out infinite}
+.gh-pool-cue{position:absolute;z-index:3;width:48%;height:3px;left:5%;top:52%;border-radius:9px;background:linear-gradient(90deg,#d7b47c,#fff1cc);transform:rotate(-13deg);transform-origin:right center;animation:gh-cue-shot 1.4s ease-in-out infinite}
+@keyframes gh-cue-shot{0%,20%{transform:rotate(-13deg) translateX(0)}45%,100%{transform:rotate(-13deg) translateX(-24px)}}
+@keyframes gh-ball-roll{50%{transform:translate(23px,-10px)}}@keyframes gh-ball-bounce{50%{transform:translate(-8px,10px)}}
+.gh-ttt-board{width:190px;height:190px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:7px;padding:9px;border-radius:19px;background:#163b35;box-shadow:0 18px 45px #0006}
+.gh-ttt-board i{display:grid;place-items:center;border-radius:10px;background:#0a2522;color:#e5bd7a;font-size:37px;font-style:normal;font-weight:800;opacity:.18;animation:gh-mark-pop 2.2s ease-in-out infinite}
+.gh-ttt-board i:nth-child(2n){color:#a8d8ca;animation-delay:.3s}.gh-ttt-board i:nth-child(3n){animation-delay:.6s}.gh-ttt-board i.filled{opacity:1}
+@keyframes gh-mark-pop{0%,15%{opacity:.18;transform:scale(.7)}35%,85%{opacity:1;transform:scale(1)}100%{opacity:.18;transform:scale(.7)}}
+.gh-connect-board{width:230px;height:190px;position:relative;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(6,1fr);gap:7px;padding:13px;border-radius:18px;background:linear-gradient(145deg,#2458a0,#12356d);box-shadow:inset 0 0 0 3px #77a7ec,0 18px 45px #0006}
+.gh-connect-board i{border-radius:50%;background:#071b3c;box-shadow:inset 0 3px 5px #0009}.gh-connect-board i.gold{background:#efc15e;box-shadow:inset 0 2px 4px #fff7,0 2px 5px #0005}.gh-connect-board i.coral{background:#f07867;box-shadow:inset 0 2px 4px #fff7,0 2px 5px #0005}
+.gh-falling-disc{position:absolute;top:-12px;left:58%;width:20px;height:20px;border-radius:50%;background:#efc15e;box-shadow:0 0 15px #efc15e88;animation:gh-disc-drop 1.2s cubic-bezier(.5,0,.7,1) infinite}
+@keyframes gh-disc-drop{0%{transform:translateY(-10px);opacity:0}15%{opacity:1}85%,100%{transform:translateY(185px);opacity:1}}
+.gamehub-loader[data-game="air-hockey"] .gh-loader-stage{aspect-ratio:auto}.gamehub-loader[data-game="air-hockey"] .gamehub-loading-scene{width:100%;height:100%}
+@media(prefers-reduced-motion:reduce){.gh-loader-progress i,.gh-hub-tile,.gh-pool-cue,.gh-pool-ball,.gh-ttt-board i,.gh-falling-disc{animation:none!important}}
