@@ -54,8 +54,7 @@ export default function AirHockey({ platform }) {
   const navigate = useNavigate(), canvas = useRef(null), stateRef = useRef(fresh()), session = useRef(null);
   const [mode, setMode] = useState('menu'), [offer, setOffer] = useState(null);
   const [message, setMessage] = useState('Choose how you want to play.'), [revision, setRevision] = useState(0);
-  const [snapshot, setSnapshot] = useState(null), [name, setName] = useState('');
-  const uid = platform.user.uid;
+  const [snapshot, setSnapshot] = useState(null);
   const voiceError = useCallback((error) => setMessage(error), []);
   const voiceHub = React.useMemo(() => ({ socket: platform.socket, call: platform.call, room: null, setError: voiceError }), [platform.socket, platform.call, voiceError]);
   const run = useCallback(async (action) => {
@@ -126,7 +125,7 @@ export default function AirHockey({ platform }) {
     try { await platform.call('match:accept', { id: offer.id }); setMessage('Waiting for the other player…'); setOffer(null); }
     catch (e) { setMessage(e.message || 'This offer is no longer available.'); }
   };
-  const cancel = async () => { try { await platform.call('match:cancel'); } catch {} setOffer(null); setMode('menu'); setMessage('Search cancelled.'); };
+  const cancel = async () => { try { await platform.call('match:cancel'); setMessage('Search cancelled.'); } catch (error) { setMessage(error?.message || 'Could not cancel search.'); } setOffer(null); setMode('menu'); };
   const restart = () => { if (session.current) void session.current.exit().catch(() => {}); update(fresh()); setMode('menu'); setMessage('Choose how you want to play.'); setRevision(x => x + 1); };
   return <main className="air-page">
     <header className="air-head"><Link to="/">← GameHub</Link><div><span>GAMEHUB ORIGINAL</span><h1>Air Hockey</h1></div><Link to="/hub?tab=Messages">Messages ↗</Link></header>
