@@ -63,7 +63,7 @@ export default defineConfig({
           source: `
 const cacheName='xo-shell-${version}'
 const files=${JSON.stringify(paths)}
-const routes=['/','/tictactoe','/tictactoeonline','/tictactoelocal','/connect-four','/pool','/hexa-fall','/wordquiz']
+const routes=['/','/tictactoe','/tictactoeonline','/tictactoelocal','/connect-four','/pool']
 self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(['/index.html',...files]))))
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('xo-shell-')&&k!==cacheName).map(k=>caches.delete(k)))).then(()=>self.clients.claim())))
 self.addEventListener('fetch',e=>{
