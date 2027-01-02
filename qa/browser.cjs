@@ -110,8 +110,7 @@ const { chromium } = require('playwright'),
       '/tictactoelocal',
       '/tictactoeonline',
       '/connect-four',
-      '/hexa-fall',
-      '/wordquiz',
+      '/play/air-hockey',
     ]) {
       await a.goto('http://127.0.0.1:5173' + path);
       await a.waitForFunction(
@@ -119,7 +118,7 @@ const { chromium } = require('playwright'),
       );
     }
     console.log(
-      'Two-browser login, party join, chat, ready state, microphone toggle, refresh recovery and all six legacy route renders passed',
+      'Two-browser login, party join, chat, ready state, microphone toggle, refresh recovery and all five retained game routes plus Air Hockey route renders passed',
     );
   } finally {
     await browser.close();
