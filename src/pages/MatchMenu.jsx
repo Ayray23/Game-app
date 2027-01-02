@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Rules } from './ArenaBoard';
 import Difficulty from './Difficulty';
+import GameLobbyArt from '../component/GameLobbyArt';
 
 const icons = {
   online:
@@ -188,7 +189,7 @@ export default function MatchMenu({ mode, setMode, level, setLevel }) {
                   computer
                 </h2>
               </div>
-              <Bot level={level} />
+              <GameLobbyArt type="ttt" />
             </div>
             <Difficulty level={level} setLevel={setLevel} />
             <Link
