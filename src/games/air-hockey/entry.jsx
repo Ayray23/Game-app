@@ -55,6 +55,7 @@ export default function AirHockey({ platform }) {
   const [mode, setMode] = useState('menu'), [offer, setOffer] = useState(null);
   const [message, setMessage] = useState('Choose how you want to play.'), [revision, setRevision] = useState(0);
   const [snapshot, setSnapshot] = useState(null);
+  const [room, setRoom] = useState(null), [joinCode, setJoinCode] = useState(''), [roomBusy, setRoomBusy] = useState(false), [roomError, setRoomError] = useState('');
   const voiceError = useCallback((error) => setMessage(error), []);
   const voiceHub = React.useMemo(() => ({ socket: platform.socket, call: platform.call, room: null, setError: voiceError }), [platform.socket, platform.call, voiceError]);
   const run = useCallback(async (action) => {
@@ -65,8 +66,10 @@ export default function AirHockey({ platform }) {
     const offered = (p) => { setOffer(p); setMessage('A match is ready. Accept to play.'); };
     const started = (m) => { if (m.game === 'air-hockey') navigate('/play/air-hockey?session=' + encodeURIComponent(m.id)); };
     const ended = () => { setOffer(null); setMode('menu'); setMessage('Match ended.'); };
-    platform.socket.on('match:offer', offered); platform.socket.on('match:start', started); platform.socket.on('match:end', ended);
-    return () => { platform.socket.off('match:offer', offered); platform.socket.off('match:start', started); platform.socket.off('match:end', ended); session.current?.dispose(); };
+    const roomChanged = (next) => setRoom(next || null);
+    platform.socket.on('match:offer', offered); platform.socket.on('match:start', started); platform.socket.on('match:end', ended); platform.socket.on('hub:v1:room:state', roomChanged);
+    platform.call('hub:v1:snapshot').then((value) => setRoom(value?.room || null)).catch(() => {});
+    return () => { platform.socket.off('match:offer', offered); platform.socket.off('match:start', started); platform.socket.off('match:end', ended); platform.socket.off('hub:v1:room:state', roomChanged); session.current?.dispose(); };
   }, [platform.socket, navigate]);
   useEffect(() => {
     if (!platform.sessionId) return;
@@ -117,6 +120,19 @@ export default function AirHockey({ platform }) {
       stateRef.current.paddles[slot] = y; update(stateRef.current);
     }
   };
+  const createRoom = async () => {
+    setRoomBusy(true); setRoomError('');
+    try { await platform.call('hub:v1:room:create', { name: 'Air Hockey', capacity: 2, private: true }); const value = await platform.call('hub:v1:snapshot'); setRoom(value?.room || null); if (!value?.room) setRoomError('Room created, but its invite code has not arrived yet.'); }
+    catch (e) { setRoomError(e.message || 'Could not create a room.'); } finally { setRoomBusy(false); }
+  };
+  const joinRoom = async (event) => {
+    event?.preventDefault(); setRoomBusy(true); setRoomError('');
+    try { await platform.call('hub:v1:room:join', { code: joinCode.trim().toUpperCase() }); const value = await platform.call('hub:v1:snapshot'); setRoom(value?.room || null); setJoinCode(''); }
+    catch (e) { setRoomError(e.message || 'Could not join that room. Check the code.'); } finally { setRoomBusy(false); }
+  };
+  const leaveRoom = async () => { try { await platform.call('hub:v1:room:leave'); setRoom(null); } catch (e) { setRoomError(e.message || 'Could not leave the room.'); } };
+  const toggleReady = async () => { const me = room?.members?.find((m) => m.uid === platform.user?.uid); try { await platform.call('hub:v1:room:ready', { ready: !me?.ready }); } catch (e) { setRoomError(e.message || 'Could not update ready status.'); } };
+  const startRoomMatch = async () => { setRoomError(''); try { await platform.call('match:queue', { game: 'air-hockey', mode: 'casual', party: true }); setMessage('Finding your opponent…'); setMode('search'); } catch (e) { setRoomError(e.message || 'Both players must be ready before starting.'); } };
   const findMatch = async () => {
     try { setMode('search'); setMessage('Finding another player…'); await platform.call('match:queue', { game: 'air-hockey', mode: 'casual' }); }
     catch (e) { setMode('menu'); setMessage(e.message || 'Could not start matchmaking.'); }
@@ -127,11 +143,12 @@ export default function AirHockey({ platform }) {
   };
   const cancel = async () => { try { await platform.call('match:cancel'); setMessage('Search cancelled.'); } catch (error) { setMessage(error?.message || 'Could not cancel search.'); } setOffer(null); setMode('menu'); };
   const restart = () => { if (session.current) void session.current.exit().catch(() => {}); update(fresh()); setMode('menu'); setMessage('Choose how you want to play.'); setRevision(x => x + 1); };
+  const exitMatch = () => { if (window.confirm('Leave this match?')) { if (session.current) void session.current.exit().catch(() => {}); update(fresh()); setMode('menu'); setMessage('Choose how you want to play.'); } };
   useEffect(() => {
-    if (mode === 'menu' && canvas.current) draw(canvas.current, stateRef.current);
+    if ((mode === 'menu' || mode === 'online-lobby') && canvas.current) draw(canvas.current, stateRef.current);
   }, [mode]);
 
-  return mode === 'menu' ? (
+  return mode === 'menu' || mode === 'online-lobby' ? (
     <main className="air-page air-lobby-page">
       <header className="air-head">
         <Link to="/">← GameHub</Link>
@@ -144,7 +161,7 @@ export default function AirHockey({ platform }) {
           <h2>Air <em>Hockey</em></h2>
           <p>Fast rallies. Clean shots. First to seven takes the match.</p>
           <div className="air-mode-list">
-            <button className="air-mode-card air-mode-featured" onClick={findMatch}>
+            <button className="air-mode-card air-mode-featured" onClick={() => setMode('online-lobby')}>
               <span><b>Play online</b><small>Find an opponent and compete live</small></span><i>↗</i>
             </button>
             <button className="air-mode-card" onClick={() => { update(fresh()); setMode('computer'); setMessage('Move your blue paddle. First to seven goals wins.'); }}>
@@ -154,6 +171,13 @@ export default function AirHockey({ platform }) {
               <span><b>Two players · same device</b><small>Challenge a friend beside you</small></span><i>→</i>
             </button>
           </div>
+          {mode === 'online-lobby' && <section className="air-online-panel" aria-label="Online match options">
+            <div className="air-online-heading"><div><small>ONLINE ARCADE</small><h3>Choose your match</h3></div><button type="button" className="air-close-lobby" onClick={() => setMode('menu')} aria-label="Close online options">×</button></div>
+            <button className="air-online-action air-online-primary" onClick={findMatch} disabled={roomBusy}><span><b>Quick match</b><small>Find an available opponent automatically</small></span><i>↗</i></button>
+            {!room ? <><button className="air-online-action" onClick={createRoom} disabled={roomBusy}><span><b>{roomBusy ? 'Please wait…' : 'Create private room'}</b><small>Get a code and invite a friend</small></span><i>＋</i></button>
+            <form className="air-join-form" onSubmit={joinRoom}><label htmlFor="air-room-code">Join with a room code</label><div><input id="air-room-code" value={joinCode} onChange={(e) => setJoinCode(e.target.value.toUpperCase())} maxLength={12} placeholder="ENTER CODE" autoComplete="off"/><button disabled={roomBusy || joinCode.trim().length < 4}>Join</button></div></form></> : <div className="air-room-card"><div className="air-room-code"><span>YOUR ROOM CODE</span><strong>{room.code}</strong><button onClick={() => { navigator.clipboard?.writeText(room.code).catch(() => {}); }}>Copy code</button></div><div className="air-room-players">{room.members.map((m) => <span key={m.uid}>{m.label}{m.uid === platform.user?.uid ? ' (you)' : ''} · {m.ready ? 'Ready' : 'Not ready'}</span>)}</div><p>{room.members.length < 2 ? 'Waiting for your friend to join…' : 'Both players ready? Start your match.'}</p><div className="air-room-buttons"><button onClick={toggleReady}>{room.members.find((m) => m.uid === platform.user?.uid)?.ready ? 'Cancel ready' : 'I’m ready'}</button>{room.host === platform.user?.uid && <button onClick={startRoomMatch} disabled={room.members.length !== 2 || !room.members.every((m) => m.ready)}>Start match</button>}<button className="air-room-leave" onClick={leaveRoom}>Leave room</button></div></div>}
+            {roomError && <p className="air-room-error" role="alert">{roomError}</p>}
+          </section>}
           <p className="air-lobby-note">Drag your paddle to defend your goal and send the puck past your opponent.</p>
         </div>
         <div className="air-lobby-art">
@@ -165,12 +189,12 @@ export default function AirHockey({ platform }) {
     </main>
   ) : (
     <main className="air-page">
-      <header className="air-head"><Link to="/">← GameHub</Link><div><span>GAMEHUB ORIGINAL</span><h1>Air Hockey</h1></div><Link to="/hub?tab=Messages">Messages ↗</Link></header>
+      <header className="air-head"><Link to="/">← GameHub</Link><div><span>GAMEHUB ORIGINAL</span><h1>Air Hockey</h1></div><button className="air-exit" onClick={exitMatch} aria-label="Leave match" title="Leave match">↗</button></header>
       <section className="air-panel">
         <div className="air-score"><div><small>BLUE</small><strong>{snapshot?.scores?.[0] ?? 0}</strong></div><span>FIRST TO 7</span><div><small>RED</small><strong>{snapshot?.scores?.[1] ?? 0}</strong></div></div>
         <canvas ref={canvas} className="air-table" onPointerMove={move} onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)} aria-label="Air hockey table. Move your pointer or finger to control your paddle." />
         <p className="air-status" role="status">{message}</p>
-        {mode === 'search' ? <div className="air-actions"><button onClick={cancel}>Cancel search</button>{offer && <button onClick={accept}>Accept match</button>}</div> : mode === 'finished' ? <div className="air-actions"><button onClick={restart}>Play again</button><button onClick={() => { if (session.current) void session.current.exit().catch(() => {}); setMode('menu'); setMessage('Choose how you want to play.'); }}>Back to lobby</button></div> : <div className="air-actions"><button onClick={restart}>Leave match</button></div>}
+        {mode === 'search' ? <div className="air-actions"><button onClick={cancel}>Cancel search</button>{offer && <button onClick={accept}>Accept match</button>}</div> : mode === 'finished' ? <div className="air-actions"><button onClick={restart}>Play again</button><button onClick={() => { if (session.current) void session.current.exit().catch(() => {}); setMode('menu'); setMessage('Choose how you want to play.'); }}>Back to lobby</button></div>  : null}
         {offer && <div className="air-offer"><b>Opponent found!</b><button onClick={accept}>Accept match</button><button onClick={cancel}>Decline</button></div>}
         {mode === 'online' && snapshot?.players?.length === 2 && <Voice hub={voiceHub} run={run} targetUid={snapshot.players[snapshot.you === 0 ? 1 : 0]} />}
         <p className="air-help">Drag anywhere on your half of the table to move your paddle. On a phone, touch and slide.</p>
