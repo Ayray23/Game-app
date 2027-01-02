@@ -21,17 +21,17 @@ export default function App() {
     <AuthProvider>
     <MarketProvider><XoAlerts/>
     <React.Suspense fallback={<GameHubLoader label="Loading your games" />}><NetworkStatus className="gh-network-global" hideOnHome /><Routes>
-      <Route path="/play/:gameId" element={<GameHost/>}/>
+      <Route path="/play/:gameId" element={<React.Suspense fallback={<GameHubLoader game="hub" />}><GameHost/></React.Suspense>}/>
       <Route path="/store" element={<Market/>}/>
       <Route path="/hub" element={<Hub />} />
       <Route path="/" element={<Mainmenu />} />
       <Route path="/login" element={<AuthPage mode="login" />} />
       <Route path="/signup" element={<AuthPage mode="signup" />} />
-      <Route path="/tictactoe" element={<Tictactoe />} />
-      <Route path="/tictactoeonline" element={<TictactoeOnline />} />
-      <Route path="/tictactoelocal" element={<TictactoeLocal />} />
-      <Route path="/pool" element={<Pool />} />
-      <Route path="/connect-four" element={<ConnectFour />} />
+      <Route path="/tictactoe" element={<React.Suspense fallback={<GameHubLoader game="ttt" />}><Tictactoe /></React.Suspense>} />
+      <Route path="/tictactoeonline" element={<React.Suspense fallback={<GameHubLoader game="ttt" />}><TictactoeOnline /></React.Suspense>} />
+      <Route path="/tictactoelocal" element={<React.Suspense fallback={<GameHubLoader game="ttt" />}><TictactoeLocal /></React.Suspense>} />
+      <Route path="/pool" element={<React.Suspense fallback={<GameHubLoader game="pool" />}><Pool /></React.Suspense>} />
+      <Route path="/connect-four" element={<React.Suspense fallback={<GameHubLoader game="connect4" />}><ConnectFour /></React.Suspense>} />
       <Route path="*" element={<Mainmenu />} />
     </Routes></React.Suspense>
     </MarketProvider></AuthProvider>
