@@ -24,8 +24,6 @@ const GAME_META = {
   'air-hockey': { title: 'Air Hockey', subtitle: 'Online · Computer · 2 players', tone: 'blue', art: 'air-hockey', path: '/play/air-hockey' },
   connect4: { title: 'Connect Four', subtitle: 'Online · Offline · Computer', tone: 'blue', art: 'connect4', path: '/connect-four' },
   ttt: { title: 'Tic-Tac-Toe', subtitle: 'Online · Offline · Computer', tone: 'purple', art: 'ttt', path: '/tictactoe', roomPath: '/tictactoeonline' },
-  hexa: { title: 'Hexa Fall', subtitle: 'Arcade · Solo', tone: 'green', art: 'hexa', path: '/hexa-fall' },
-  word: { title: 'Word Rush', subtitle: 'Word game · Solo', tone: 'orange', art: 'word', path: '/wordquiz' },
 };
 
 const formatGame = (g) => GAME_META[g]?.title || g;
@@ -599,7 +597,7 @@ export default function Mainmenu() {
             <p>What do you want to play today?</p>
             <div className="gh-welcome-actions">
               <button className="gh-button gh-button-dark" type="button" onClick={() => openGame('/connect-four?mode=solo&level=Standard')}>Quick play Connect Four <span>→</span></button>
-              <button className="gh-button gh-button-light" type="button" onClick={() => openGame(['/pool', '/connect-four', '/tictactoe', '/hexa-fall', '/wordquiz'][Math.floor(Math.random() * 5)])}>Surprise me ✨</button>
+              <button className="gh-button gh-button-light" type="button" onClick={() => openGame(['/pool', '/connect-four', '/tictactoe', '/play/air-hockey'][Math.floor(Math.random() * 5)])}>Surprise me ✨</button>
             </div>
           </div>
           <div className="gh-welcome-art" aria-hidden="true">
@@ -632,13 +630,17 @@ export default function Mainmenu() {
               <span className="gh-game-tag">CLASSIC FAVOURITE</span><span className="gh-game-visual gh-ttt-visual"><i>×</i><i>○</i><i>×</i><i>○</i><i>×</i><i>○</i><i>○</i><i>×</i><i>○</i></span>
               <span className="gh-game-info"><b>X and O</b><small>Simple. Sneaky. Fun.</small></span><span className="gh-card-arrow">↗</span>
             </button>
-            <button className="gh-game-card gh-hexa" type="button" onClick={() => openGame('/hexa-fall')}>
-              <span className="gh-game-tag">ARCADE</span><span className="gh-game-visual gh-hexa-visual"><i>⬡</i><b>⬡</b><i>⬡</i></span>
-              <span className="gh-game-info"><b>Hexa Fall</b><small>Keep moving. Don't fall.</small></span><span className="gh-card-arrow">↗</span>
-            </button>
-            <button className="gh-game-card gh-word" type="button" onClick={() => openGame('/wordquiz')}>
-              <span className="gh-game-tag">BRAIN BREAK</span><span className="gh-game-visual gh-word-visual"><i>W</i><i>O</i><i>R</i><i>D</i></span>
-              <span className="gh-game-info"><b>Word Rush</b><small>Find the right words.</small></span><span className="gh-card-arrow">↗</span>
+            <button className="gh-game-card gh-connect" type="button" onClick={() => openGame('/play/air-hockey')}>
+              <span className="gh-game-tag">ONLINE · 2 PLAYERS</span>
+              <span className="gh-game-visual" style={{display:'grid',placeItems:'center',padding:12}}>
+                <span style={{width:'88%',height:'72%',border:'3px solid #a8eee0',borderRadius:12,background:'radial-gradient(ellipse at center,#17665e,#082b35)',display:'flex',alignItems:'center',justifyContent:'space-around',position:'relative'}}>
+                  <i style={{width:25,height:25,borderRadius:'50%',background:'#61b8ff',boxShadow:'0 3px 12px #0008'}}/>
+                  <b style={{width:13,height:13,borderRadius:'50%',background:'#fff8df',boxShadow:'0 0 12px #fff'}}/>
+                  <i style={{width:25,height:25,borderRadius:'50%',background:'#f97362',boxShadow:'0 3px 12px #0008'}}/>
+                  <span style={{position:'absolute',height:'100%',borderLeft:'2px dashed #a8eee088'}}/>
+                </span>
+              </span>
+              <span className="gh-game-info"><b>Air Hockey</b><small>Fast matches. Smooth shots.</small></span><span className="gh-card-arrow">↗</span>
             </button>
           </div>
         </section>
