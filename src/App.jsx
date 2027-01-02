@@ -1,6 +1,7 @@
 import Market,{MarketProvider} from "./Market";
 import XoAlerts from "./hub/XoAlerts";
 import "./hub/GameHubTheme.css";
+import "./hub/GamePlayPolish.css";
 import React from 'react';
 import { Link, Route, Routes } from 'react-router-dom';
 import Mainmenu from './component/Mainmenu';

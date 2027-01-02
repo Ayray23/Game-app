@@ -1,0 +1,190 @@
+/* GameHub Play Polish — playful, tactile surfaces for every menu and overlay */
+:root{
+  --gh-pop-coral:#ff8068;--gh-pop-violet:#8c78f6;--gh-pop-sky:#69b9ee;
+  --gh-pop-mint:#68cfae;--gh-pop-gold:#f4c75e;--gh-pop-ink:#29254d;
+}
+@keyframes gh-pop-in{0%{opacity:0;transform:translateY(16px) scale(.965)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes gh-backdrop-in{from{opacity:0}to{opacity:1}}
+@keyframes gh-floaty{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-5px) rotate(2deg)}}
+@keyframes gh-sheen{0%{background-position:120% 0}100%{background-position:-120% 0}}
+@keyframes gh-wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-2deg)}75%{transform:rotate(2deg)}}
+@keyframes gh-pop-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+
+/* Every modal feels like a game pause card, not a settings dashboard. */
+.hub-modal-backdrop,.modal-backdrop,.overlay-backdrop{
+  background:rgba(24,22,49,.68)!important;backdrop-filter:blur(9px) saturate(1.15);
+  animation:gh-backdrop-in .2s ease both;
+}
+.hub-modal,.friend-picker,.poolRules,.fourPanel,.match-panel{
+  border-radius:26px!important;overflow:hidden;
+  box-shadow:0 28px 90px rgba(22,20,54,.28),0 5px 0 rgba(38,33,76,.08)!important;
+}
+.hub-modal{
+  border:1px solid #fff!important;
+  background:linear-gradient(145deg,#fff 0%,#fffdf7 100%)!important;
+  animation:gh-pop-in .28s cubic-bezier(.2,.8,.2,1) both;
+}
+.hub-modal>header{
+  padding:20px 22px 17px!important;
+  background:radial-gradient(circle at 92% 0,#fff0c8 0,transparent 38%),linear-gradient(110deg,#fffaf0,#fff);
+  border-bottom:1px solid #f0eadb!important;
+}
+.hub-modal>header .eyebrow{display:inline-flex;padding:5px 9px;border-radius:999px;background:#fff0c9;color:#8a671e;font-size:9px;font-weight:1000;letter-spacing:.14em}
+.hub-modal>header h2{font-size:clamp(21px,3vw,27px)!important;letter-spacing:-.045em;margin:7px 0 0!important;color:#29254d!important}
+.hub-modal>header button{
+  width:38px;height:38px;display:grid;place-items:center;font-size:21px;font-weight:800;
+  background:#fff!important;border:1px solid #eee5d4!important;color:#5c5574!important;
+  box-shadow:0 3px 0 #eee8dc;transition:transform .18s,background .18s;
+}
+.hub-modal>header button:hover{transform:rotate(8deg) scale(1.06);background:#fff0df!important}
+.hub-modal :is(input:not([type=checkbox]),select,textarea),
+.friend-picker :is(input:not([type=checkbox]),select,textarea),
+.party-shell :is(input:not([type=checkbox]),select,textarea){
+  min-height:44px;border-radius:13px!important;border:1.5px solid #e7e4ef!important;
+  background:#fff!important;color:#302b51!important;padding:11px 13px!important;
+  box-shadow:inset 0 1px 2px #27234d08;transition:border-color .18s,box-shadow .18s,transform .18s;
+}
+.hub-modal :is(input,select,textarea):focus,.friend-picker :is(input,select,textarea):focus,.party-shell :is(input,select,textarea):focus{
+  outline:0;border-color:#8b79ed!important;box-shadow:0 0 0 4px #8b79ed20!important;
+}
+.hub-modal :is(button,.social-modal-tabs button),.friend-picker button,.poolRules button,.fourPanel button{
+  border-radius:13px;transition:transform .18s,filter .18s,box-shadow .18s;
+}
+.hub-modal button:hover:enabled,.friend-picker button:hover:enabled,.poolRules button:hover:enabled,.fourPanel button:hover:enabled{
+  transform:translateY(-2px);filter:brightness(1.04);
+}
+.hub-modal button:active:enabled,.friend-picker button:active:enabled,.poolRules button:active:enabled,.fourPanel button:active:enabled{transform:translateY(1px) scale(.985)}
+.social-modal-tabs{padding:8px!important;margin:12px 18px 0!important;border:0!important;border-radius:16px;background:#f5f2ff;gap:5px!important}
+.social-modal-tabs button{min-height:38px;font-weight:850!important;border:1px solid transparent!important}
+.social-modal-tabs button.active,.social-modal-tabs button[aria-selected=true]{background:linear-gradient(120deg,#6252c8,#8d78ef)!important;box-shadow:0 4px 0 #493b9b;color:#fff!important}
+.social-modal-content{padding:16px 20px 22px}
+.social-modal-content :is(.party-row,.party-player-card,.match-row,.account-settings,.profile-mini-hero,.profile-history){
+  border-radius:16px!important;background:#fffaf1!important;border:1px solid #f0e9da!important;padding:12px!important;
+  transition:transform .18s,box-shadow .18s;
+}
+.social-modal-content :is(.party-row,.party-player-card):hover{transform:translateY(-2px);box-shadow:0 9px 22px #302b5110!important}
+.social-modal-content form button,.social-modal-content .party-row button,.social-modal-content .party-player-card button{
+  background:linear-gradient(120deg,#6555cb,#8c79ef)!important;color:white!important;border:0!important;
+  box-shadow:0 4px 0 #4d409f;font-weight:900;
+}
+
+/* Native dialogs used by friend invites and game rules. */
+.friend-picker[open],.poolRules[open]{
+  animation:gh-pop-in .25s cubic-bezier(.2,.8,.2,1) both;
+  background:linear-gradient(145deg,#fff 0%,#fffaf0 100%)!important;
+  color:#29254d!important;border:1px solid #fff!important;padding:22px!important;
+}
+.friend-picker::backdrop,.poolRules::backdrop{background:rgba(24,22,49,.7);backdrop-filter:blur(8px)}
+.friend-picker .invite-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:14px;margin-bottom:12px;border-bottom:1px solid #eee8dc}
+.friend-picker .invite-row strong{font-size:20px;letter-spacing:-.04em;color:#29254d}
+.friend-picker button{background:linear-gradient(120deg,#6656cb,#927cf1);color:white;border:0;padding:10px 14px;font-weight:900;box-shadow:0 4px 0 #4d409f}
+.friend-picker p{color:#77738b;line-height:1.65}
+.poolRules{max-width:min(480px,94vw)!important;background:linear-gradient(145deg,#123b35,#082723)!important;border:1px solid #f2d08a66!important;box-shadow:0 30px 90px #0009!important}
+.poolRules h2,.poolRules h3{color:#ffe0a3}
+.poolRules p{line-height:1.7}
+.poolRules button{background:linear-gradient(110deg,#ffe1a5,#d9a252)!important;color:#1b2922!important;border:0!important;box-shadow:0 4px 0 #a87737;font-weight:900}
+
+/* Party, matchmaking, friends, inbox and leaderboard screens. */
+.party-shell{
+  background:radial-gradient(ellipse at 8% 0,#ffe9ad 0,transparent 31%),radial-gradient(ellipse at 100% 20%,#dcd5ff 0,transparent 28%),linear-gradient(145deg,#f7f5ff,#effaff 58%,#fff6ed)!important;
+}
+.party-shell aside{background:rgba(255,255,255,.78)!important;backdrop-filter:blur(14px)}
+.party-shell article>h1{font-size:clamp(30px,5vw,48px)!important;letter-spacing:-.055em!important}
+.party-shell article>p{color:#79758d;line-height:1.65}
+.party-shell section{
+  border-radius:23px!important;border:1px solid #fff!important;
+  box-shadow:0 12px 32px rgba(66,57,125,.075),0 3px 0 #e9e5f5!important;
+  transition:transform .2s,box-shadow .2s;
+}
+.party-shell section:hover{box-shadow:0 16px 38px rgba(66,57,125,.1),0 3px 0 #e9e5f5!important}
+.party-shell nav button{position:relative;transition:transform .18s,background .18s,color .18s}
+.party-shell nav button:hover{transform:translateX(3px);background:#f5f1ff}
+.party-shell nav button[aria-current]{background:linear-gradient(110deg,#e9e3ff,#e5f4ff)!important;color:#5847bd!important;box-shadow:inset 3px 0 #8875ed}
+.party-shell button{
+  min-height:42px;border-radius:13px!important;font-weight:850!important;
+  box-shadow:0 3px 0 rgba(72,55,143,.09);transition:transform .18s,filter .18s,box-shadow .18s;
+}
+.party-shell button:hover:enabled{transform:translateY(-2px);filter:saturate(1.12)}
+.party-shell button:active:enabled{transform:translateY(1px) scale(.985)}
+.party-shell form button,.party-shell .party-actions button:first-child{
+  background:linear-gradient(115deg,#6555c9,#927cf0)!important;color:#fff!important;border:0!important;box-shadow:0 4px 0 #4c3d9f!important;
+}
+.party-shell .party-row{padding:12px 10px;border-bottom:1px solid #eeebf5}
+.party-shell .party-row:last-child{border-bottom:0}
+.party-shell .party-row b{color:#332d59}
+.party-shell .party-status:before{filter:drop-shadow(0 0 4px currentColor)}
+.party-shell .party-inbox-reward{
+  background:radial-gradient(circle at 90% 0,#ffe59a 0,transparent 40%),linear-gradient(125deg,#fff8dd,#fff)!important;
+  border:1px solid #f2d78a!important;box-shadow:0 12px 32px #d4a83c20,0 4px 0 #efdba7!important;
+}
+.party-shell .party-inbox-reward h2{color:#755318}
+.party-shell .party-leaderboard{overflow:hidden}
+.party-shell .leaderboard-toolbar{display:flex;align-items:end;gap:12px;flex-wrap:wrap}
+.party-shell .leaderboard-row{
+  display:grid;grid-template-columns:38px 38px minmax(0,1fr) auto;gap:10px;align-items:center;
+  padding:12px;border-radius:16px;margin:7px 0;background:#fbfaff;border:1px solid #eeebf6;
+  transition:transform .18s,background .18s;
+}
+.party-shell .leaderboard-row:hover{transform:translateX(3px);background:#f4f0ff}
+.party-shell .leaderboard-row:first-child .leaderboard-rank{color:#d59c27}
+.party-shell .leaderboard-avatar{box-shadow:0 3px 0 #d8d3e8}
+.party-shell .party-empty{padding:28px 16px;text-align:center;border-radius:18px;background:#f8f6ff;color:#77738b}
+
+/* Quick-play forms become a compact arcade choice, not a form-heavy workflow. */
+.party-shell form:has(select){gap:12px}
+.party-shell form:has(select) label{font-size:12px;font-weight:850;color:#6c6685;gap:7px}
+.party-shell form:has(select) select{font-weight:800}
+.party-shell .party-grid>section h2{color:#302a58;letter-spacing:-.03em}
+.party-shell .party-grid>section:first-child{background:radial-gradient(circle at 100% 0,#dff5eb,transparent 45%),#fff}
+.party-shell .party-grid>section:nth-child(2){background:radial-gradient(circle at 100% 0,#fff0cf,transparent 45%),#fff}
+
+/* Game-specific popups and choice screens retain each game's own personality. */
+.fourPanel{
+  background:radial-gradient(circle at 100% 0,#415e9a55,transparent 42%),linear-gradient(145deg,#172744,#0c1830)!important;
+  border:1px solid #7895c755!important;box-shadow:0 25px 70px #03081799,0 5px 0 #08142b!important;
+}
+.fourPanel h1{letter-spacing:-.055em;text-shadow:0 3px 0 #08142b}
+.fourPanel .fourMode{border-radius:16px!important;background:linear-gradient(120deg,#203d69,#172d51)!important;border:1px solid #8ab6ff30!important;box-shadow:0 4px 0 #0a1b38}
+.fourPanel .fourMode:hover{background:linear-gradient(120deg,#315a96,#203d69)!important;transform:translateY(-3px)}
+.fourPanel button{border-radius:13px!important}
+.xo-panel:not(:has(.xo-board)){
+  background:radial-gradient(circle at 100% 0,#8c78f633,transparent 42%),linear-gradient(145deg,#192943,#101a2c)!important;
+  border:1px solid #a8c9e52b!important;box-shadow:0 24px 60px #06102066,0 5px 0 #0c1728!important;
+}
+.xo-modes a,.xo-more-options{
+  transition:transform .18s,border-color .18s,box-shadow .18s,background .18s;
+}
+.xo-modes a:hover{transform:translateY(-3px);box-shadow:0 9px 20px #020a1744}
+.xo-more-options[open]{box-shadow:0 12px 28px #020a1733;border-color:#e5bd7a55}
+.match-menu .way,.match-challenges a,.match-menu .match-find{
+  transition:transform .2s,box-shadow .2s,border-color .2s,filter .2s;
+  box-shadow:0 5px 0 #060b16;
+}
+.match-menu .way:hover,.match-challenges a:hover,.match-menu .match-find:hover{transform:translateY(-3px);box-shadow:0 8px 0 #060b16;filter:brightness(1.1)}
+.poolIntro button{transition:transform .2s,filter .2s,box-shadow .2s;box-shadow:0 4px 0 #020d0c}
+.poolIntro button:hover{transform:translateY(-3px);filter:brightness(1.08);box-shadow:0 7px 0 #020d0c}
+.poolIntro button:active{transform:translateY(1px);box-shadow:0 1px 0 #020d0c}
+
+/* Friendly motion and tactile feedback across clickable game controls. */
+.gh-button,.gh-icon-btn,.gh-player-button,.primary-btn,.secondary-btn,.xo-play-button,.xo-mode-card{
+  transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s,filter .18s!important;
+}
+.gh-button:hover,.gh-icon-btn:hover,.gh-player-button:hover,.primary-btn:hover,.secondary-btn:hover,.xo-play-button:hover{
+  transform:translateY(-2px);filter:brightness(1.035)
+}
+.gh-button:active,.primary-btn:active,.secondary-btn:active,.xo-play-button:active{transform:translateY(1px) scale(.985)}
+button:focus-visible,a:focus-visible{outline:3px solid #8c78f6!important;outline-offset:3px}
+[role=alert]{border-radius:13px;padding:10px 13px;background:#fff0ee;color:#a44845}
+[role=status]{transition:opacity .2s}
+@media(max-width:650px){
+  .hub-modal{width:min(100% - 20px,560px)!important;max-height:calc(100dvh - 20px);overflow:auto}
+  .hub-modal>header{padding:16px!important}
+  .social-modal-content{padding:12px!important}
+  .party-shell article{padding:16px!important}
+  .party-shell .leaderboard-row{grid-template-columns:30px 34px minmax(0,1fr) auto;padding:9px;gap:7px}
+  .party-shell .leaderboard-row small{grid-column:3/-1}
+  .friend-picker,.poolRules{max-width:calc(100vw - 24px)!important;max-height:calc(100dvh - 24px);overflow:auto}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
+}
