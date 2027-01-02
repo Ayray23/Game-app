@@ -6,6 +6,10 @@ import InviteFriend from '../hub/InviteFriend';
 import { useAuth } from '../context/AuthContext';
 import React, { useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
+import { getNetworkProfile } from '../lib/networkProfile';
+import { createReliableMoveSender } from '../lib/reliableMove';
+import { createMatchSession, moveStore } from '../lib/seatSession';
+import { SeatNotice, HoldNotice } from '../component/MatchNotices';
 import { useNavigate } from 'react-router-dom';
 import { sounds } from '../lib/audio';
 import VoiceChat from '../component/VoiceChat';
@@ -16,7 +20,7 @@ const SOCKET_URL = import.meta.env.DEV
   ? 'http://localhost:5000'
   : import.meta.env.VITE_SOCKET_URL ||
     'https://game-server-1-sxiw.onrender.com';
-const socket = io(SOCKET_URL, { autoConnect: false });
+const socket = io(SOCKET_URL, { autoConnect: false, reconnectionDelay: getNetworkProfile().reconnectDelay, reconnectionDelayMax: 15000, timeout: getNetworkProfile().requestTimeoutMs });
 const makeCode = () => Math.random().toString(36).slice(2, 8).toUpperCase(),
   getQueryRoom = () =>
     new URLSearchParams(window.location.search)
@@ -76,7 +80,11 @@ export default function TictactoeOnline() {
     [round, setRound] = useState(1),
     [error, setError] = useState(''),
     [messages, setMessages] = useState([]),
-    [message, setMessage] = useState('');
+    [message, setMessage] = useState(''),
+    [moveStatus, setMoveStatus] = useState(''),
+    [offline, setOffline] = useState(!socket.connected),
+    [seatNotice, setSeatNotice] = useState(null);
+  const session = useRef(null);
   const [open, setOpen] = useState(false),
     [unread, setUnread] = useState(0);
   const initial = new URLSearchParams(location.search).get('rules');
@@ -120,9 +128,24 @@ export default function TictactoeOnline() {
     };
   }, [open]);
   const chatRef = useRef(null),
-    symbolRef = useRef(null);
+    symbolRef = useRef(null),
+    moveSender = useRef(null);
 
   useEffect(() => {
+    let active = true;
+    moveSender.current = createReliableMoveSender(socket, {
+      timeoutMs: getNetworkProfile().requestTimeoutMs,
+      store: moveStore('ttt'),
+      joinEvents: ['roomCreated', 'roomJoined'],
+      onStatus: ({ state, detail }) => {
+        if (!active) return;
+        if (state === 'confirmed') setMoveStatus('');
+        else if (state === 'rejected') {
+          setMoveStatus('');
+          setError(detail === 'NOT_IN_ROOM' ? 'Your room session ended. Please rejoin.' : 'That move was not accepted. The board has been refreshed.');
+        } else setMoveStatus(state === 'sending' ? 'Sending move…' : 'Waiting for the server to confirm your move…');
+      },
+    });
     const onCreated = ({ roomId: id, symbol: assigned }) => {
       setRoomId(id);
       symbolRef.current = assigned;
@@ -207,16 +230,26 @@ export default function TictactoeOnline() {
       setPlayers([]);
       setBoard(Array(9).fill(null));
     };
-    const saveSeat = (key) => {
-      socket.auth.seat = key;
-    };
+    session.current = createMatchSession(socket, {
+      kind: 'ttt',
+      wantedRoom: getQueryRoom(),
+      getToken: (force) => auth?.currentUser?.getIdToken?.(force),
+      onNotice: (next) => {
+        if (next === 'taken') { moveSender.current?.release(); setMoveStatus(''); }
+        setSeatNotice(next);
+      },
+    });
+    const dropped = () => setOffline(true);
+    const restored = () => setOffline(false);
+    socket.on('disconnect', dropped);
+    socket.on('connect', restored);
     const expired = () => {
-      delete socket.auth.seat;
+      const lost = moveSender.current?.clear();
+      setMoveStatus('');
       setOpen(false);
       setPhase('setup');
-      setError('Room session expired. Please rejoin.');
+      setError(lost ? 'Room session expired before your last move could be delivered.' : 'Room session expired. Please rejoin.');
     };
-    socket.on('seatKey', saveSeat);
     socket.on('seatExpired', expired);
     socket.on('roomHistory', setMessages);
     let watchId;
@@ -236,7 +269,6 @@ export default function TictactoeOnline() {
     };
     socket.on('watch-state', watched);
     socket.on('watch-ended', ended);
-    let active = true;
     socket.on('roomCreated', onCreated);
     socket.on('roomJoined', onJoined);
     socket.on('game-state', onState);
@@ -248,25 +280,29 @@ export default function TictactoeOnline() {
     };
     socket.on('connect_error', connectionError);
     const connect = async () => {
-      let token = null;
       try {
         await auth?.authStateReady();
-        token = (await auth?.currentUser?.getIdToken?.()) || null;
       } catch {
         connectionError();
         return;
       }
       if (!active) return;
-      socket.auth = { recoverSeat: true, token };
       socket.connect();
     };
     connect();
     return () => {
       socket.off('connect_error', connectionError);
-      socket.off('seatKey', saveSeat);
+      socket.off('disconnect', dropped);
+      socket.off('connect', restored);
+      // Leaving the page on purpose frees the seat; a refresh never runs this.
+      moveSender.current?.clear();
+      session.current?.leave();
+      session.current?.dispose();
       socket.off('seatExpired', expired);
       socket.off('roomHistory', setMessages);
       active = false;
+      moveSender.current?.dispose();
+      moveSender.current = null;
       socket.off('connect', rewatch);
       socket.off('watch-state', watched);
       socket.off('watch-ended', ended);
@@ -297,7 +333,7 @@ export default function TictactoeOnline() {
   const enterName = displayName.trim().slice(0, 20),
     meSlot = players.findIndex((p) => p.id === socket.id),
     myTurn =
-      phase === 'game' && turn === symbol && !winner && !board.every(Boolean);
+      phase === 'game' && !offline && turn === symbol && !winner && !board.every(Boolean) && !moveStatus;
   const createRoom = () => {
     if (!enterName) return setError('Enter your name first.');
     setError('');
@@ -323,7 +359,7 @@ export default function TictactoeOnline() {
     if (!myTurn) return;
     if (read('sound', true)) sounds.move();
     if (read('vibrate', false)) navigator.vibrate?.(18);
-    socket.emit('make-move', { roomId, index, action, from });
+    moveSender.current?.send('make-move', { roomId, index, action, from, round, ply: view?.arena?.moves || 0 });
   };
   const sendMessage = (e) => {
     e.preventDefault();
@@ -458,6 +494,8 @@ export default function TictactoeOnline() {
                 Watch as spectator
               </button>
             )}
+            <SeatNotice notice={seatNotice} onTakeOver={() => session.current?.takeOver()} onFresh={() => { session.current?.startFresh(); setSeatNotice(null); }} />
+            {offline && <div role="status">Connecting to multiplayer…</div>}
             {error && (
               <div role="alert" className="error-box">
                 {error}
@@ -533,6 +571,10 @@ export default function TictactoeOnline() {
               disabled={!myTurn}
             />
             <VoiceChat socket={socket} roomId={roomId} players={players} />
+            <SeatNotice notice={seatNotice} onTakeOver={() => session.current?.takeOver()} onFresh={() => { session.current?.startFresh(); setSeatNotice(null); }} />
+            <HoldNotice ms={players.find((p) => p.id !== socket.id)?.awayMs ?? null} />
+            {offline && <div className="status" role="status">Connection lost. Reconnecting…</div>}
+            {moveStatus && <div className="status" role="status">{moveStatus}</div>}
             {error && <div className="error-box">{error}</div>}
           </GameHUD>
         </section>

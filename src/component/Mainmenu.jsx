@@ -6,6 +6,10 @@ import { db, loadFirebaseModule } from '../firebase';
 import { useHub } from '../hub/useHub';
 import Players from '../hub/Players';
 import { Community } from '../hub/Community';
+import '../hub/HomeRedesign.css';
+import NetworkStatus from '../component/NetworkStatus';
+import { getNetworkProfile } from '../lib/networkProfile';
+import { getProgression } from '../lib/progression';
 
 async function loadFirestore() {
   return loadFirebaseModule('firebase/firestore');
@@ -19,6 +23,8 @@ const GAME_META = {
   pool: { title: '8-Ball Pool', subtitle: '3D · Online · Offline · Computer', tone: 'blue', art: 'pool', path: '/pool' },
   connect4: { title: 'Connect Four', subtitle: 'Online · Offline · Computer', tone: 'blue', art: 'connect4', path: '/connect-four' },
   ttt: { title: 'Tic-Tac-Toe', subtitle: 'Online · Offline · Computer', tone: 'purple', art: 'ttt', path: '/tictactoe', roomPath: '/tictactoeonline' },
+  hexa: { title: 'Hexa Fall', subtitle: 'Arcade · Solo', tone: 'green', art: 'hexa', path: '/hexa-fall' },
+  word: { title: 'Word Rush', subtitle: 'Word game · Solo', tone: 'orange', art: 'word', path: '/wordquiz' },
 };
 
 const formatGame = (g) => GAME_META[g]?.title || g;
@@ -302,6 +308,7 @@ function SettingsModal({ onClose, user, profile, logout }) {
 
 function ProfileModal({ onClose, user, profile }) {
   const {avatar}=useMarket();
+  const progression = getProgression(profile || {});
   const [matches, setMatches] = useState([]);
   const [historyError,setHistoryError]=useState('');
 
@@ -351,6 +358,48 @@ function ProfileModal({ onClose, user, profile }) {
           </div>
         ))}
       </div>
+
+      <section className="profile-progression" aria-label="Player progression">
+        <div className="profile-progression-head">
+          <div>
+            <span className="eyebrow">PLAYER PROGRESSION</span>
+            <b>Level {progression.level}</b>
+          </div>
+          <strong>{progression.points} pts</strong>
+        </div>
+        <div
+          className="profile-progress-track"
+          role="progressbar"
+          aria-label="Progress to next player level"
+          aria-valuemin={0}
+          aria-valuemax={15}
+          aria-valuenow={progression.levelPoints}
+        >
+          <i style={{ width: progression.levelProgress * 100 + '%' }} />
+        </div>
+        <small>15 match points per level · {progression.pointsToNextLevel} points to Level {progression.level + 1}</small>
+        <div className="profile-milestone-list">
+          {progression.milestones.filter((item) => item.unlocked).slice(-3).map((item) => (
+            <span className="profile-milestone unlocked" key={item.id}>✓ {item.title}</span>
+          ))}
+          {progression.nextMilestone ? (
+            <div className="profile-next-milestone">
+              <div>
+                <b>Next milestone</b>
+                <span>{progression.nextMilestone.title}</span>
+              </div>
+              <small>{progression.nextMilestone.remaining} more {progression.nextMilestone.unit}</small>
+            </div>
+          ) : (
+            <div className="profile-next-milestone">
+              <div>
+                <b>All milestones reached</b>
+                <span>Keep playing to build your record.</span>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
 
       <div className="profile-history">
         <span className="eyebrow">RECENT MATCHES</span>
@@ -486,7 +535,8 @@ export default function Mainmenu() {
 
   useEffect(() => {
     load();
-    const t = setInterval(()=>{if(!document.hidden)load();}, 15000);
+    const refreshEvery = getNetworkProfile().tier === 'constrained' ? 60000 : getNetworkProfile().tier === 'limited' ? 30000 : 15000;
+    const t = setInterval(()=>{if(!document.hidden)load();}, refreshEvery);
     return () => clearInterval(t);
   }, [load]);
 
@@ -519,158 +569,116 @@ export default function Mainmenu() {
   const displayName = profile?.username || user?.displayName || name || 'Guest';
 
   return (
-    <main className="hub-page">
-      <div className="hub-noise" />
-      <div className="hub-dashboard">
-        <aside className="hub-sidebar">
-          <div className="brand">
-            <div className="brand-mark">⌁</div>
-            <div>
-              <strong>GameHub</strong>
-              <small>Play · Connect · Compete</small>
+    <main className="gh-home">
+      <header className="gh-topbar">
+        <a className="gh-brand" href="/" aria-label="GameHub home">
+          <span className="gh-brand-mark">G</span>
+          <span><b>GameHub</b><small>PLAY · CONNECT · COMPETE</small></span>
+        </a>
+        <div className="gh-account-actions">
+          <NetworkStatus />
+          <div className="gh-coins" aria-label={(wallet?.balance ?? 0) + " coins"}>
+            <span>🪙</span><b>{wallet?.balance ?? 0}</b><small>COINS</small>
+          </div>
+          {user && <button className="gh-icon-btn" type="button" aria-label="Notifications" onClick={() => setSocialTab('Notifications')}>♧<i /></button>}
+          <button className="gh-player-button" type="button" onClick={() => user ? setProfileOpen(true) : setModal('settings')}>
+            <span className="gh-player-avatar">{avatar || displayName.slice(0, 1).toUpperCase()}</span>
+            <span className="gh-player-name"><b>{displayName}</b><small>{user ? 'Your profile' : 'Guest player'}</small></span>
+            <span className="gh-chevron">⌄</span>
+          </button>
+        </div>
+      </header>
+
+      <div className="gh-content">
+        <section className="gh-welcome">
+          <div className="gh-welcome-copy">
+            <span className="gh-kicker">YOUR NEXT FAVOURITE GAME IS HERE</span>
+            <h1>{user ? 'Hey, ' + displayName + '!' : 'Welcome to GameHub!'}</h1>
+            <p>What do you want to play today?</p>
+            <div className="gh-welcome-actions">
+              <button className="gh-button gh-button-dark" type="button" onClick={() => openGame('/connect-four?mode=solo&level=Standard')}>Quick play Connect Four <span>→</span></button>
+              <button className="gh-button gh-button-light" type="button" onClick={() => openGame(['/pool', '/connect-four', '/tictactoe', '/hexa-fall', '/wordquiz'][Math.floor(Math.random() * 5)])}>Surprise me ✨</button>
             </div>
           </div>
-
-          <nav className="hub-nav">
-            <a className="active" href="#home">
-              <span>⌂</span>Home
-            </a>
-            <Link to="/store"><span>◉</span>Store {wallet&&" · "+wallet.balance}</Link>
-            <a href="#games">
-              <span>ϟ</span>Quick Play
-            </a>
-            <button onClick={() => setModal('rooms')}>
-              <span>♧</span>Rooms
-            </button>
-            {user && <button onClick={() => setSocialTab('Players')}><span>♙</span>Find Players</button>}
-            {user && <button onClick={() => setSocialTab('Friends')}><span>♡</span>Friends</button>}
-            {user && <button onClick={() => setSocialTab('Messages')}><span>✉</span>Messages</button>}
-            <button onClick={() => setModal('leaderboard')}>
-              <span>♜</span>Leaderboard
-            </button>
-            <button onClick={() => setModal('settings')}>
-              <span>⚙</span>Settings
-            </button>
-          </nav>
-
-          <div className="sidebar-profile">
-            <div className="profile-avatar">{avatar||displayName.slice(0,1).toUpperCase()}</div>
-            <div>
-              <b>{wallet?.premium?"★ ":""}{displayName}</b>
-              <small>
-                <i /> {user ? 'Online' : 'Guest'}
-              </small>
-            </div>
-            <span>⌄</span>
+          <div className="gh-welcome-art" aria-hidden="true">
+            <span className="gh-spark gh-spark-one">✦</span>
+            <span className="gh-spark gh-spark-two">✧</span>
+            <div className="gh-orbit gh-orbit-one"><i /></div>
+            <div className="gh-orbit gh-orbit-two"><i /></div>
+            <div className="gh-die gh-die-one">5</div>
+            <div className="gh-die gh-die-two">2</div>
+            <div className="gh-game-piece">G</div>
+            <span className="gh-art-caption">LET'S PLAY!</span>
           </div>
-        </aside>
-
-        <section className="hub-main" id="home">
-          <header className="hub-header">
-            <div>
-              <h1>{user ? `Welcome back, ${displayName}!` : `Welcome to GameHub, ${displayName}!`}</h1>
-              <p>Good games. Better company.</p>
-            </div>
-            <div className="header-actions">
-              <button aria-label="Live activity" onClick={() => setModal('activity')}>
-                ♧<i className="header-dot" />
-              </button>
-              <button aria-label="Voice chat" onClick={() => setModal('voice')}>
-                ♩
-              </button>
-              <button className="header-avatar" onClick={() => setModal('settings')}>
-                {avatar||displayName.slice(0, 1).toUpperCase()}
-                <i />
-              </button>
-            </div>
-          </header>
-
-          <section className="hub-hero">
-            <div className="hero-art">
-              <span className="hero-pawn hero-pawn-a">●</span>
-              <span className="hero-pawn hero-pawn-b">●</span>
-              <span className="hero-die">5</span>
-              <span className="hero-die hero-die-two">4</span>
-              <span className="hero-die hero-die-three">6</span>
-              <b>♛</b>
-            </div>
-            <div className="hero-copy">
-              <h2>Play. Compete. Have Fun.</h2>
-              <p>
-                Choose a game and challenge your friends
-                <br />
-                in real-time multiplayer battles.
-              </p>
-            </div>
-            <button className="hero-online" onClick={() => setModal('rooms')}>
-              <span>
-                <i /> Online Now
-              </span>
-              <strong>
-                {hub.onlinePlayers ?? '—'} <small>players</small>
-              </strong>
-              <div className="mini-avatars">
-                {rooms
-                  .flatMap((r) => r.players)
-                  .slice(0, 5)
-                  .map((p, i) => (
-                    <i key={p.id || i}>{p.name[0]}</i>
-                  ))}
-                {hub.onlinePlayers > 5 && <i>+</i>}
-              </div>
-              <b>›</b>
-            </button>
-          </section>
-
-          <section className="featured-games" id="games">
-            {Object.entries(GAME_META).map(([key, g]) => (
-              <button key={key} onClick={() => openGame(g.path)} className={'featured-game ' + g.tone}>
-                <GameArt type={g.art} />
-                <div className="game-copy">
-                  <h3>{g.title}</h3>
-                  <p>{g.subtitle}</p>
-                </div>
-                <span className="game-play">
-                  Play <b>›</b>
-                </span>
-              </button>
-            ))}
-          </section>
-
-          <footer className="hub-footer">
-            <span>GameHub</span>
-            <div>
-              <a href="#home">Home</a>
-              <button onClick={() => setSocialTab('Players')}>Community</button><a href="#games">Games</a>
-              <button onClick={() => setModal('rooms')}>Rooms</button>
-            </div>
-            <small>{user ? 'Signed in' : 'Guest mode'}</small>
-          </footer>
         </section>
 
+        <section className="gh-section" id="gh-games">
+          <div className="gh-section-heading">
+            <div><span className="gh-kicker">FIND YOUR GAME</span><h2>Pick a game</h2></div>
+            <span className="gh-section-note">A little fun goes a long way.</span>
+          </div>
+          <div className="gh-game-grid">
+            <button className="gh-game-card gh-pool" type="button" onClick={() => openGame('/pool')}>
+              <span className="gh-game-tag">3D · MULTIPLAYER</span><span className="gh-game-visual gh-pool-visual"><i>8</i><b>●</b></span>
+              <span className="gh-game-info"><b>8-Ball Pool</b><small>Line up your shot.</small></span><span className="gh-card-arrow">↗</span>
+            </button>
+            <button className="gh-game-card gh-connect" type="button" onClick={() => openGame('/connect-four')}>
+              <span className="gh-game-tag">QUICK MATCH</span><span className="gh-game-visual gh-connect-visual">{Array.from({length:21},(_,i)=><i key={i} className={i===3||i===8||i===13?'is-red':i===16||i===17?'is-yellow':''}/>)}</span>
+              <span className="gh-game-info"><b>Connect Four</b><small>Four in a row wins.</small></span><span className="gh-card-arrow">↗</span>
+            </button>
+            <button className="gh-game-card gh-ttt" type="button" onClick={() => openGame('/tictactoe')}>
+              <span className="gh-game-tag">CLASSIC FAVOURITE</span><span className="gh-game-visual gh-ttt-visual"><i>×</i><i>○</i><i>×</i><i>○</i><i>×</i><i>○</i><i>○</i><i>×</i><i>○</i></span>
+              <span className="gh-game-info"><b>X and O</b><small>Simple. Sneaky. Fun.</small></span><span className="gh-card-arrow">↗</span>
+            </button>
+            <button className="gh-game-card gh-hexa" type="button" onClick={() => openGame('/hexa-fall')}>
+              <span className="gh-game-tag">ARCADE</span><span className="gh-game-visual gh-hexa-visual"><i>⬡</i><b>⬡</b><i>⬡</i></span>
+              <span className="gh-game-info"><b>Hexa Fall</b><small>Keep moving. Don't fall.</small></span><span className="gh-card-arrow">↗</span>
+            </button>
+            <button className="gh-game-card gh-word" type="button" onClick={() => openGame('/wordquiz')}>
+              <span className="gh-game-tag">BRAIN BREAK</span><span className="gh-game-visual gh-word-visual"><i>W</i><i>O</i><i>R</i><i>D</i></span>
+              <span className="gh-game-info"><b>Word Rush</b><small>Find the right words.</small></span><span className="gh-card-arrow">↗</span>
+            </button>
+          </div>
+        </section>
+
+        <section className="gh-community-row" id="gh-social">
+          <article className="gh-social-panel">
+            <div className="gh-section-heading">
+              <div><span className="gh-kicker">BETTER TOGETHER</span><h2>Play with people</h2></div>
+              <span className="gh-online-pill"><i /> {hub.onlinePlayers ?? '—'} online</span>
+            </div>
+            <p>Bring your friends, meet new players and make your next match a good one.</p>
+            <div className="gh-social-actions">
+              {user
+                ? <button className="gh-button gh-button-dark" type="button" onClick={() => setSocialTab('Players')}>Play with friends <span>→</span></button>
+                : <Link className="gh-button gh-button-dark" to="/login">Play with friends <span>→</span></Link>}
+              <button className="gh-button gh-button-outline" type="button" onClick={() => setModal('rooms')}>Join a room</button>
+            </div>
+            <div className="gh-social-foot"><span>🎮</span><span>Room codes make it easy to play together.</span><button type="button" onClick={() => setModal('rooms')}>See live rooms ({hub.activeRooms ?? rooms.length})</button></div>
+          </article>
+
+          <article className="gh-leader-panel">
+            <div className="gh-section-heading"><div><span className="gh-kicker">THE WEEKLY RACE</span><h2>Top players</h2></div><button type="button" onClick={() => setModal('leaderboard')}>View all ↗</button></div>
+            {leaders.length ? <div className="gh-leader-list">{leaders.slice(0, 3).map((p, i) => <div className="gh-leader-row" key={p.name}><span className={'gh-rank rank-' + i}>{['🥇','🥈','🥉'][i]}</span><span className="gh-leader-avatar">{p.name.slice(0,1).toUpperCase()}</span><b>{p.name}</b><strong>{p.score} <small>pts</small></strong></div>)}</div> : <div className="gh-leader-empty"><span>🏆</span><b>Your name could be here!</b><small>Play matches and climb the leaderboard.</small></div>}
+          </article>
+        </section>
+
+        <section className="gh-coming">
+          <div><span className="gh-kicker">MORE FUN IS ON THE WAY</span><h2>More games are coming!</h2><p>We're making room for even more ways to play.</p></div>
+          <div className="gh-coming-games"><span><b>🎲</b>Ludo <small>SOON</small></span><span><b>🃏</b>Whot <small>SOON</small></span><span><b>🌾</b>Ayo <small>SOON</small></span></div>
+        </section>
+
+        {error && <div className="gh-live-error" role="status">{error}<button type="button" onClick={() => setError('')} aria-label="Dismiss">×</button></div>}
+        <footer className="gh-footer"><b>GameHub</b><span>Play fair. Be kind.</span><div><button type="button" onClick={() => setModal('settings')}>Settings</button></div></footer>
       </div>
 
-      {error && (
-        <div className="hub-live-error" onClick={() => setError('')}>
-          {error} <b>×</b>
-        </div>
-      )}
-
       {socialTab && user && <SocialModal initialTab={socialTab} user={user} onClose={() => { setSocialTab(''); navigate('/'); }} />}
-      {modal === 'rooms' && (
-        <RoomsModal rooms={rooms} onClose={() => setModal(null)} onJoin={joinRoom} name={name} setName={rememberName} />
-      )}
+      {modal === 'rooms' && <RoomsModal rooms={rooms} onClose={() => setModal(null)} onJoin={joinRoom} name={name} setName={rememberName} />}
       {modal === 'leaderboard' && <LeaderboardModal leaders={leaders} onClose={() => setModal(null)} />}
-      {modal === 'settings' && (
-        <SettingsModal onClose={() => setModal(null)} user={user} profile={profile} logout={logout} />
-      )}
+      {modal === 'settings' && <SettingsModal onClose={() => setModal(null)} user={user} profile={profile} logout={logout} />}
       {modal === 'voice' && <VoiceModal onClose={() => setModal(null)} />}
       {profileOpen && user && <ProfileModal onClose={() => setProfileOpen(false)} user={user} profile={profile} />}
-      {modal === 'activity' && (
-        <Modal title="Live Activity" onClose={() => setModal(null)}>
-          <ActivityList activity={activity} />
-        </Modal>
-      )}
+      {modal === 'activity' && <Modal title="Live Activity" onClose={() => setModal(null)}><ActivityList activity={activity} /></Modal>}
     </main>
   );
 }

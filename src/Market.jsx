@@ -284,12 +284,12 @@ export default function Market() {
         <nav>
           <Link to="/">← GameHub</Link>
           <strong>
-            ✦　{w ? w.balance.toLocaleString() + " coins" : "Store"}
+            ✦{'\u3000'}{w ? w.balance.toLocaleString() + " coins" : "Store"}
           </strong>
         </nav>
         <section className="marketHero">
           <div>
-            <small>GAMEHUB　 /　 STORE</small>
+            <small>GAMEHUB{'\u3000'} /{'\u3000'} STORE</small>
             <h1>Make it yours.</h1>
             <p>
               {premium

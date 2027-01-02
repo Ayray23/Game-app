@@ -3,6 +3,7 @@ import { useCue } from "./useCue";
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Online } from "./connectfour";
+import { findSeat } from "../lib/seatSession";
 import {
   pockets,
   rack,
@@ -389,7 +390,7 @@ function Local({ cpu }) {
         a.every((n) => Number.isSafeInteger(n) && n >= 0)
       )
         scores = a;
-    } catch {}
+    } catch { /* optional feature unavailable */ }
     return { scores, pool: rack(), round: 1, status: "playing" };
   });
   const bot = cpu && game.pool.turn === 1;
@@ -408,7 +409,7 @@ function Local({ cpu }) {
           scores[winner]++;
           try {
             localStorage.setItem(key, JSON.stringify(scores));
-          } catch {}
+          } catch { /* optional feature unavailable */ }
         }
         set({
           ...game,
@@ -446,7 +447,7 @@ function Local({ cpu }) {
 const demo = rack();
 export default function Pool() {
   const [params, change] = useSearchParams(),
-    [mode, select] = useState(""),
+    [mode, select] = useState(() => (findSeat("pool") ? "online" : "")),
     rules = useRef();
   const initial = params.get("room")?.trim().toUpperCase() || "",
     active = initial ? "online" : mode;
@@ -471,7 +472,7 @@ export default function Pool() {
       {!active ? (
         <div className="poolIntro">
           <div>
-            <small>GAMEHUB　 /　 CUE SPORTS</small>
+            <small>GAMEHUB{'\u3000'} /{'\u3000'} CUE SPORTS</small>
             <h1>
               8-Ball <em>Pool</em>
             </h1>
