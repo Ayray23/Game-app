@@ -127,21 +127,54 @@ export default function AirHockey({ platform }) {
   };
   const cancel = async () => { try { await platform.call('match:cancel'); setMessage('Search cancelled.'); } catch (error) { setMessage(error?.message || 'Could not cancel search.'); } setOffer(null); setMode('menu'); };
   const restart = () => { if (session.current) void session.current.exit().catch(() => {}); update(fresh()); setMode('menu'); setMessage('Choose how you want to play.'); setRevision(x => x + 1); };
-  return <main className="air-page">
-    <header className="air-head"><Link to="/">← GameHub</Link><div><span>GAMEHUB ORIGINAL</span><h1>Air Hockey</h1></div><Link to="/hub?tab=Messages">Messages ↗</Link></header>
-    <section className="air-panel">
-      <div className="air-score"><div><small>BLUE</small><strong>{snapshot?.scores?.[0] ?? 0}</strong></div><span>FIRST TO 7</span><div><small>RED</small><strong>{snapshot?.scores?.[1] ?? 0}</strong></div></div>
-      <canvas ref={canvas} className="air-table" onPointerMove={move} onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)} aria-label="Air hockey table. Move your pointer or finger to control your paddle." />
-      <p className="air-status" role="status">{message}</p>
-      {mode === 'menu' || mode === 'finished' ? <div className="air-actions">
-        <button onClick={findMatch}>Play online</button><button onClick={() => { update(fresh()); setMode('computer'); setMessage('Move your blue paddle. First to seven goals wins.'); }}>Play computer</button><button onClick={() => { update(fresh()); setMode('local'); setMessage('Two players: use the left and right halves of the table.'); }}>2 players · same device</button>
-        {mode === 'finished' && <button onClick={restart}>Main menu</button>}
-      </div> : mode === 'search' ? <div className="air-actions"><button onClick={cancel}>Cancel search</button>{offer && <button onClick={accept}>Accept match</button>}</div> : <div className="air-actions"><button onClick={restart}>Leave match</button></div>}
-      {offer && <div className="air-offer"><b>Opponent found!</b><button onClick={accept}>Accept match</button><button onClick={cancel}>Decline</button></div>}
-      {mode === 'online' && snapshot?.players?.length === 2 && (
-        <Voice hub={voiceHub} run={run} targetUid={snapshot.players[snapshot.you === 0 ? 1 : 0]} />
-      )}
-      <p className="air-help">Drag anywhere on your half of the table to move your paddle. On a phone, touch and slide.</p>
-    </section>
-  </main>;
+  useEffect(() => {
+    if (mode === 'menu' && canvas.current) draw(canvas.current, stateRef.current);
+  }, [mode]);
+
+  return mode === 'menu' ? (
+    <main className="air-page air-lobby-page">
+      <header className="air-head">
+        <Link to="/">← GameHub</Link>
+        <div><span>GAMEHUB ORIGINAL</span><h1>Air Hockey</h1></div>
+        <Link to="/hub?tab=Messages">Messages ↗</Link>
+      </header>
+      <section className="air-lobby">
+        <div className="air-lobby-copy">
+          <small className="air-kicker">GAMEHUB / ARCADE SPORTS</small>
+          <h2>Air <em>Hockey</em></h2>
+          <p>Fast rallies. Clean shots. First to seven takes the match.</p>
+          <div className="air-mode-list">
+            <button className="air-mode-card air-mode-featured" onClick={findMatch}>
+              <span><b>Play online</b><small>Find an opponent and compete live</small></span><i>↗</i>
+            </button>
+            <button className="air-mode-card" onClick={() => { update(fresh()); setMode('computer'); setMessage('Move your blue paddle. First to seven goals wins.'); }}>
+              <span><b>Play computer</b><small>Practise against the house</small></span><i>→</i>
+            </button>
+            <button className="air-mode-card" onClick={() => { update(fresh()); setMode('local'); setMessage('Two players: use the left and right halves of the table.'); }}>
+              <span><b>Two players · same device</b><small>Challenge a friend beside you</small></span><i>→</i>
+            </button>
+          </div>
+          <p className="air-lobby-note">Drag your paddle to defend your goal and send the puck past your opponent.</p>
+        </div>
+        <div className="air-lobby-art">
+          <div className="air-art-top"><span>EXHIBITION TABLE</span><b>FIRST TO 7</b></div>
+          <canvas ref={canvas} className="air-table air-table-preview" aria-label="Air hockey table preview" />
+          <div className="air-art-bottom"><span>BLUE <b>0</b></span><i>VS</i><span>RED <b>0</b></span></div>
+        </div>
+      </section>
+    </main>
+  ) : (
+    <main className="air-page">
+      <header className="air-head"><Link to="/">← GameHub</Link><div><span>GAMEHUB ORIGINAL</span><h1>Air Hockey</h1></div><Link to="/hub?tab=Messages">Messages ↗</Link></header>
+      <section className="air-panel">
+        <div className="air-score"><div><small>BLUE</small><strong>{snapshot?.scores?.[0] ?? 0}</strong></div><span>FIRST TO 7</span><div><small>RED</small><strong>{snapshot?.scores?.[1] ?? 0}</strong></div></div>
+        <canvas ref={canvas} className="air-table" onPointerMove={move} onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)} aria-label="Air hockey table. Move your pointer or finger to control your paddle." />
+        <p className="air-status" role="status">{message}</p>
+        {mode === 'search' ? <div className="air-actions"><button onClick={cancel}>Cancel search</button>{offer && <button onClick={accept}>Accept match</button>}</div> : mode === 'finished' ? <div className="air-actions"><button onClick={restart}>Play again</button><button onClick={() => { if (session.current) void session.current.exit().catch(() => {}); setMode('menu'); setMessage('Choose how you want to play.'); }}>Back to lobby</button></div> : <div className="air-actions"><button onClick={restart}>Leave match</button></div>}
+        {offer && <div className="air-offer"><b>Opponent found!</b><button onClick={accept}>Accept match</button><button onClick={cancel}>Decline</button></div>}
+        {mode === 'online' && snapshot?.players?.length === 2 && <Voice hub={voiceHub} run={run} targetUid={snapshot.players[snapshot.you === 0 ? 1 : 0]} />}
+        <p className="air-help">Drag anywhere on your half of the table to move your paddle. On a phone, touch and slide.</p>
+      </section>
+    </main>
+  );
 }
