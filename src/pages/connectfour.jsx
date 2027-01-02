@@ -456,7 +456,7 @@ export default function ConnectFour() {
         <strong>Connect Four</strong>
       </nav>
       {loading ? (
-        <GameHubLoader />
+        <GameHubLoader game="connect4" />
       ) : !view ? (
         <section className="poolIntro fourIntro">
           <div className="fourIntro-copy">
