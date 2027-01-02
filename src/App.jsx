@@ -6,12 +6,10 @@ import { Link, Route, Routes } from 'react-router-dom';
 import Mainmenu from './component/Mainmenu';
 import NetworkStatus from './component/NetworkStatus';
 const Tictactoe = React.lazy(() => import('./pages/tictactoe'));
-const Hexafall = React.lazy(() => import('./pages/hexafall'));
 const TictactoeOnline = React.lazy(() => import('./pages/tictactoeonline'));
 const TictactoeLocal = React.lazy(() => import('./pages/tictactoelocal'));
 const Pool=React.lazy(()=>import('./pages/Pool'));
 const ConnectFour = React.lazy(() => import('./pages/connectfour'));
-const Wordquiz = React.lazy(() => import('./pages/wordquiz'));
 import AuthPage from './pages/AuthPage';
 import { AuthProvider } from './context/AuthContext';
 
@@ -33,8 +31,6 @@ export default function App() {
       <Route path="/tictactoelocal" element={<TictactoeLocal />} />
       <Route path="/pool" element={<Pool />} />
       <Route path="/connect-four" element={<ConnectFour />} />
-      <Route path="/hexa-fall" element={<Hexafall />} />
-      <Route path="/wordquiz" element={<Wordquiz />} />
       <Route path="*" element={<Mainmenu />} />
     </Routes></React.Suspense>
     </MarketProvider></AuthProvider>
